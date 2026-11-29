@@ -101,7 +101,7 @@ type TroubleshootItem = vscode.QuickPickItem & {
 };
 
 type ProviderTroubleshootItem = vscode.QuickPickItem & {
-  action: 'back' | 'method' | 'debug';
+  action: 'back' | 'method' | 'login' | 'debug';
   methodIndex?: number;
 };
 
@@ -144,7 +144,7 @@ function troubleshootAdvice(error: unknown): string {
       case 'CLI_NOT_FOUND':
         return 'Install the CLI or make sure its command is available on PATH.';
       case 'AUTH_REQUIRED':
-        return 'Login information was not found. Run the login step for this method.';
+        return 'Login is missing or expired. Run the login step for this method.';
       case 'KEY_MISSING':
         return "The API key is not configured. Add it from this provider's Configure menu.";
       case 'KEY_INVALID':
@@ -966,6 +966,7 @@ export function createMonitorUI(deps: MonitorUIDeps) {
     for (;;) {
       const state = states[id];
       const methods = troubleshootMethods(id);
+      const loginMethod = methods.find((candidate) => candidate.login);
       const items: ProviderTroubleshootItem[] = [
         { label: '⬅️ Back', action: 'back', alwaysShow: true },
         ...methods.map((candidate, index) => {
@@ -984,6 +985,15 @@ export function createMonitorUI(deps: MonitorUIDeps) {
             methodIndex: index,
           };
         }),
+        ...(loginMethod
+          ? [
+              {
+                label: '🔑 Re-login',
+                description: loginMethod.login,
+                action: 'login' as const,
+              },
+            ]
+          : []),
         ...(state.error
           ? [
               {
@@ -1009,6 +1019,25 @@ export function createMonitorUI(deps: MonitorUIDeps) {
       if (!selected || selected.action === 'back') return;
       if (selected.action === 'debug') {
         await showRedactedDebugInfo(id);
+        continue;
+      }
+      if (selected.action === 'login' && loginMethod?.login) {
+        const terminal = vscode.window.createTerminal({ name: `${loginMethod.title} login` });
+        terminal.show();
+        terminal.sendText(loginMethod.login);
+        const action = await vscode.window.showInformationMessage(
+          `Finish the login in the browser, then refresh ${configuredProviderName(id, provider.providerName)}.`,
+          'Refresh',
+        );
+        if (action === 'Refresh') {
+          // Providers sharing this login (one bl console session) recover together.
+          await Promise.all(
+            PROVIDERS.filter((other) =>
+              troubleshootMethods(other.id).some((m) => m.login === loginMethod.login),
+            ).map((other) => refreshBuiltIn(other.id, 'rerun')),
+          );
+          if (providerHasCurrentData(states[id])) return 'fixed';
+        }
         continue;
       }
 

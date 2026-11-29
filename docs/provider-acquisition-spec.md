@@ -20,8 +20,8 @@ Built-in providers:
 - DeepSeek
 - Devin
 - GitHub Copilot
-- Alibaba Qwen Token Plan
-- Alibaba Qwen Coding Plan
+- Alibaba Token Plan
+- Alibaba Coding Plan
 
 Custom Providers are intentionally outside this contract. They are opaque executable status sources and own their own credentials; see [`adr/0001-live-status-and-native-management.md`](adr/0001-live-status-and-native-management.md).
 
@@ -49,7 +49,7 @@ ProviderSnapshot
 
 `QuotaSnapshot` represents reset-window subscription limits. Supported window types are strictly enumerated as `WindowType` (`'5hour' | '1day' | '1week' | '1month'`). The status bar presentation target is designated by `presentedWindow`, determined via preemption rules (`remainingPercent` at or below the configured Low Quota Warning Threshold elevates an urgent shorter window; otherwise provider primary window, overridable per provider via `*PrimaryWindow` settings). `CreditSnapshot` represents monetary credit state; Remaining Credit is the primary product-facing credit metric. Credit is not converted into a percentage or reset window.
 
-Implementation contract: `src/types.ts`. Codex, Claude, Gemini, MiniMax, Kimi, Z.AI, OpenCode Go, Devin, GitHub Copilot, Qwen Token Plan, and Qwen Coding Plan return `QuotaSnapshot`; OpenRouter, Vercel AI Gateway, and DeepSeek return `CreditSnapshot`. `totalCredits` is optional when the API does not report a real credit total; it must not be fabricated from balance plus lifetime usage.
+Implementation contract: `src/types.ts`. Codex, Claude, Gemini, MiniMax, Kimi, Z.AI, OpenCode Go, Devin, GitHub Copilot, Alibaba Token Plan, and Alibaba Coding Plan return `QuotaSnapshot`; OpenRouter, Vercel AI Gateway, and DeepSeek return `CreditSnapshot`. `totalCredits` is optional when the API does not report a real credit total; it must not be fabricated from balance plus lifetime usage.
 
 A number must actually be present in the response. A missing value is never treated as zero:
 
@@ -805,20 +805,26 @@ Normalization:
 
 ---
 
-## Alibaba Qwen Token Plan
+## Alibaba Token Plan
 
 Implementation: `src/providers/qwen.ts`
 
 ### Credential authority
 
-The extension does not own a Qwen credential. Authentication and region stay inside the installed **Bailian CLI** (`bl`), the official Alibaba Cloud Model Studio CLI. Console login saves the console site, and usage commands follow it:
+The extension does not own an Alibaba credential. Authentication and region stay inside the installed **Bailian CLI** (`bl`), the official Alibaba Cloud Model Studio CLI. Console login saves the console site, and usage commands follow it:
 
 ```text
-bl auth login --console                               # domestic (bailian.console.aliyun.com)
+bl auth login --console --console-site domestic       # domestic (bailian.console.aliyun.com)
 bl auth login --console --console-site international  # international (modelstudio.console.alibabacloud.com)
 ```
 
-Region is a property of the CLI login, not product configuration. The international site is live-verified; the domestic site uses the same command path but is not live-verified yet. A Token Plan API key alone is not a verified quota credential — the usage command requires console auth.
+`--console-site` works only with `--console`. Without it the CLI reuses the saved console site (measured on `bl` 2.10.1), so Re-login passes no site.
+
+Region is a property of the CLI login, not product configuration. The international site is live-verified; the domestic site uses the same command path but is not live-verified yet. A model API key is not a quota credential: the console gateway rejects it with `BailianGateway.Login.NotLogined`, and the CLI has no API-key path for usage commands.
+
+**The console session lasts 24 hours**, and polling does not extend it (live-verified). On expiry `bl usage` exits with code 3 → `AUTH_REQUIRED`; Troubleshoot → 🔑 Re-login runs `bl auth login --console` in a VS Code terminal.
+
+**AK/SK auto-renewal is not used.** The CLI can renew an expired session from Alibaba Cloud OpenAPI AK/SK (`bl auth login --open-api`), but AK/SK is an account-level credential that the CLI stores in plain text in `~/.bailian/config.json`, and the command can leave it in shell history. Troubleshoot only names the route and this reason. `bl` 2.14.0 (2026-11-30) offers no other renewal route.
 
 Required executable:
 
@@ -865,7 +871,7 @@ ResetTime
 
 ```text
 bl not in PATH (ENOENT)        → CLI_NOT_FOUND
-exit code 3 (no console token) → AUTH_REQUIRED
+missing or expired session     → AUTH_REQUIRED (exit code 3)
 other non-zero exit            → unclassified (exit code only; raw stderr is not collected)
 invalid JSON output            → SCHEMA_CHANGED
 ```
@@ -878,13 +884,13 @@ Current references:
 
 ---
 
-## Alibaba Qwen Coding Plan
+## Alibaba Coding Plan
 
 Implementation: `src/providers/qwen.ts`
 
 ### Credential authority
 
-The same Bailian CLI console login as Token Plan. The CLI selects the Coding Plan commodity code from the saved console site (`sfm_codingplan_public_cn` / `sfm_codingplan_public_intl`), so no region configuration exists here either.
+The same Bailian CLI console login as Token Plan, including the 24-hour session, Re-login, and the AK/SK decision. The CLI selects the Coding Plan commodity code from the saved console site (`sfm_codingplan_public_cn` / `sfm_codingplan_public_intl`), so no region configuration exists here either.
 
 ### Quota request
 

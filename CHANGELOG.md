@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7 - 2026-11-30
+
+- Rename the default Provider Names to `Alibaba Token Plan` and `Alibaba Coding Plan`: Alibaba Cloud Model Studio sells them, and they include non-Qwen models. Setting keys and status bar names (`QWEN` / `QWC`) are unchanged.
+- The Bailian CLI console session expires after 24 hours: add Troubleshoot → Re-login, which runs `bl auth login --console` in a terminal and refreshes every Alibaba provider. AK/SK auto-renewal is not used because it stores an account-level key in plain text.
+
 ## 0.1.6 - 2026-11-12
 
 - Move build tooling to Node 26 LTS, pnpm 12, and vsce 4.

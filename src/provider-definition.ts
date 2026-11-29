@@ -11,6 +11,8 @@ export interface ProviderTroubleshoot {
   title: string;
   setup: string;
   lookup?: ProviderTroubleshootLookup;
+  /** Login command Troubleshoot runs in a terminal. Shown in the UI, so it must not contain secrets. */
+  login?: string;
 }
 
 export interface ProviderPath {

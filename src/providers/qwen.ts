@@ -28,7 +28,8 @@ async function blUsageJson(
     }
     const exitCode = (error as { code?: unknown }).code;
     if (exitCode === 3) {
-      throw new ProviderError('AUTH_REQUIRED', 'bl auth login --console required');
+      // Exit code 3 covers both "no console token" and a token the server has expired.
+      throw new ProviderError('AUTH_REQUIRED', 'Bailian CLI console session missing or expired');
     }
     throw new Error(
       typeof exitCode === 'number' ? `bl usage exited with code ${exitCode}` : 'bl usage failed',
@@ -78,7 +79,7 @@ export function parseQwenTokenPlanQuota(body: Record<string, unknown>): QuotaSna
   // hasQuotaData=false also covers "may be unlimited" responses, so it is not a
   // subscription signal; no valid window fails closed like the other quota providers.
   if (windows.length === 0) {
-    throw new ProviderError('SCHEMA_CHANGED', 'No supported Qwen Token Plan quota windows');
+    throw new ProviderError('SCHEMA_CHANGED', 'No supported Alibaba Token Plan quota windows');
   }
   const presentedWindow = pickPresentedWindow(windows, '1month');
   return { kind: 'quota', providerId: 'qwen', presentedWindow, windows };
@@ -93,7 +94,7 @@ const CODING_PLAN_WINDOWS: readonly (readonly [string, WindowType])[] = [
 export function parseQwenCodingPlanQuota(body: Record<string, unknown>): QuotaSnapshot {
   // CLI contract: an empty object means no VALID Coding Plan instance was found.
   if (Object.keys(body).length === 0) {
-    throw new ProviderError('PLAN_REQUIRED', 'No active Qwen Coding Plan subscription');
+    throw new ProviderError('PLAN_REQUIRED', 'No active Alibaba Coding Plan subscription');
   }
   const windows: QuotaWindow[] = [];
   for (const [key, type] of CODING_PLAN_WINDOWS) {
@@ -104,7 +105,7 @@ export function parseQwenCodingPlanQuota(body: Record<string, unknown>): QuotaSn
     if (window) windows.push(window);
   }
   if (windows.length === 0) {
-    throw new ProviderError('SCHEMA_CHANGED', 'No supported Qwen Coding Plan quota windows');
+    throw new ProviderError('SCHEMA_CHANGED', 'No supported Alibaba Coding Plan quota windows');
   }
   const presentedWindow = pickPresentedWindow(windows, '1month');
   return { kind: 'quota', providerId: 'qwenCoding', presentedWindow, windows };
@@ -118,13 +119,20 @@ export async function fetchQwenCodingPlanQuota(): Promise<QuotaSnapshot> {
   return parseQwenCodingPlanQuota(await blUsageJson('coding-plan'));
 }
 
-const CONSOLE_LOGIN_SETUP =
-  'Install Bailian CLI → bl auth login --console (global account: --console-site international)';
+// Without --console-site the CLI reuses the saved console site (bl 2.10.1).
+const BAILIAN_LOGIN = 'bl auth login --console';
+
+const CONSOLE_LOGIN_SETUP = [
+  'Install Bailian CLI (bl), then log in. The console session lasts 24 hours, so run the same command again when it expires:',
+  '  domestic:      bl auth login --console --console-site domestic',
+  '  international: bl auth login --console --console-site international',
+  'AK/SK auto-renewal (bl auth login --open-api) is not used: it stores an account-level key in plain text.',
+].join('\n');
 
 export const qwenProvider: BuiltInProviderDefinition = {
   id: 'qwen',
   statusBarName: 'QWEN',
-  providerName: 'Qwen Token Plan',
+  providerName: 'Alibaba Token Plan',
   snapshotPlan() {
     return {
       kind: 'available',
@@ -134,8 +142,9 @@ export const qwenProvider: BuiltInProviderDefinition = {
           acquire: fetchQwenTokenPlanQuota,
           troubleshoot: {
             title: 'Bailian CLI (bl)',
-            setup: `${CONSOLE_LOGIN_SETUP} → bl usage token-plan`,
+            setup: CONSOLE_LOGIN_SETUP,
             lookup: { kind: 'executable', command: 'bl' },
+            login: BAILIAN_LOGIN,
           },
         },
       ],
@@ -146,7 +155,7 @@ export const qwenProvider: BuiltInProviderDefinition = {
 export const qwenCodingProvider: BuiltInProviderDefinition = {
   id: 'qwenCoding',
   statusBarName: 'QWC',
-  providerName: 'Qwen Coding Plan',
+  providerName: 'Alibaba Coding Plan',
   snapshotPlan() {
     return {
       kind: 'available',
@@ -156,8 +165,9 @@ export const qwenCodingProvider: BuiltInProviderDefinition = {
           acquire: fetchQwenCodingPlanQuota,
           troubleshoot: {
             title: 'Bailian CLI (bl)',
-            setup: `${CONSOLE_LOGIN_SETUP} → bl usage coding-plan`,
+            setup: CONSOLE_LOGIN_SETUP,
             lookup: { kind: 'executable', command: 'bl' },
+            login: BAILIAN_LOGIN,
           },
         },
       ],

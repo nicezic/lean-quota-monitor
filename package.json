@@ -1,7 +1,7 @@
 {
   "name": "lean-quota-monitor",
   "displayName": "Lean Quota Monitor",
-  "description": "Monitor AI usage limits, quotas, reset times, and credits in the VS Code status bar — Codex, Claude Code, GitHub Copilot, Gemini/Antigravity, MiniMax, Kimi, GLM, OpenRouter, Vercel AI Gateway, OpenCode Go, DeepSeek, Devin, and Qwen.",
+  "description": "Monitor AI usage limits, quotas, reset times, and credits in the VS Code status bar — Codex, Claude Code, GitHub Copilot, Gemini/Antigravity, MiniMax, Kimi, GLM, OpenRouter, Vercel AI Gateway, OpenCode Go, DeepSeek, Devin, and Alibaba Token Plan / Coding Plan.",
   "icon": "images/icon.png",
   "version": "0.1.6",
   "publisher": "nicezic",
@@ -533,25 +533,25 @@
         }
       },
       {
-        "title": "Lean Quota Monitor: Qwen Token Plan",
+        "title": "Lean Quota Monitor: Alibaba Token Plan",
         "order": 91,
         "properties": {
           "leanQuotaMonitor.qwenProviderName": {
             "type": "string",
-            "default": "Qwen Token Plan",
-            "description": "Display name shown in hover details for Qwen Token Plan quota (default: Qwen Token Plan).",
+            "default": "Alibaba Token Plan",
+            "description": "Display name shown in hover details for Alibaba Token Plan quota (default: Alibaba Token Plan).",
             "order": 10
           },
           "leanQuotaMonitor.qwenStatusBarName": {
             "type": "string",
             "default": "QWEN",
-            "description": "Status bar name for Qwen Token Plan quota (default: QWEN).",
+            "description": "Status bar name for Alibaba Token Plan quota (default: QWEN).",
             "order": 20
           },
           "leanQuotaMonitor.qwenVisible": {
             "type": "boolean",
             "default": true,
-            "description": "Show Qwen Token Plan quota in the Status Bar. Hover details remain visible.",
+            "description": "Show Alibaba Token Plan quota in the Status Bar. Hover details remain visible.",
             "order": 30
           },
           "leanQuotaMonitor.qwenPrimaryWindow": {
@@ -561,31 +561,31 @@
               "1month"
             ],
             "default": "auto",
-            "description": "Default Quota Window On Status Bar for Qwen Token Plan. 'auto' uses the provider default (1month); a window at or below the Low Quota Warning Threshold preempts with ⚠️.",
+            "description": "Default Quota Window On Status Bar for Alibaba Token Plan. 'auto' uses the provider default (1month); a window at or below the Low Quota Warning Threshold preempts with ⚠️.",
             "order": 40
           }
         }
       },
       {
-        "title": "Lean Quota Monitor: Qwen Coding Plan",
+        "title": "Lean Quota Monitor: Alibaba Coding Plan",
         "order": 92,
         "properties": {
           "leanQuotaMonitor.qwenCodingProviderName": {
             "type": "string",
-            "default": "Qwen Coding Plan",
-            "description": "Display name shown in hover details for Qwen Coding Plan quota (default: Qwen Coding Plan).",
+            "default": "Alibaba Coding Plan",
+            "description": "Display name shown in hover details for Alibaba Coding Plan quota (default: Alibaba Coding Plan).",
             "order": 10
           },
           "leanQuotaMonitor.qwenCodingStatusBarName": {
             "type": "string",
             "default": "QWC",
-            "description": "Status bar name for Qwen Coding Plan quota (default: QWC).",
+            "description": "Status bar name for Alibaba Coding Plan quota (default: QWC).",
             "order": 20
           },
           "leanQuotaMonitor.qwenCodingVisible": {
             "type": "boolean",
             "default": true,
-            "description": "Show Qwen Coding Plan quota in the Status Bar. Hover details remain visible.",
+            "description": "Show Alibaba Coding Plan quota in the Status Bar. Hover details remain visible.",
             "order": 30
           },
           "leanQuotaMonitor.qwenCodingPrimaryWindow": {
@@ -597,7 +597,7 @@
               "1month"
             ],
             "default": "auto",
-            "description": "Default Quota Window On Status Bar for Qwen Coding Plan. 'auto' uses the provider default (longest duration: 1month); a shorter window at or below the Low Quota Warning Threshold preempts with ⚠️.",
+            "description": "Default Quota Window On Status Bar for Alibaba Coding Plan. 'auto' uses the provider default (longest duration: 1month); a shorter window at or below the Low Quota Warning Threshold preempts with ⚠️.",
             "order": 40
           }
         }

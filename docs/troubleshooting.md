@@ -166,6 +166,7 @@ Troubleshoot
    → Setup Method 1
    → Setup Method 2
    → ...
+   → Re-login (first method with a CLI login command)
    → Redacted Debug Info
 ```
 
@@ -176,7 +177,7 @@ Set up any one method.
 Lean Quota Monitor uses the first one that works.
 ```
 
-For an available plan, selecting a method shows only that method's setup, actual lookup target, and current failure. **Each Setup Method shows exactly one Acquisition Path.** An aggregate Provider error may summarize that several paths failed, but it must never replace, merge, or rewrite an individual path failure. An unsupported plan has no Acquisition Path; Troubleshoot shows its Provider-level setup guidance directly. For SecretStorage-backed methods, the same method detail also offers the Set / Replace Key action so a failed or first-time Provider can be recovered without opening the Provider's monitor menu.
+For an available plan, selecting a method shows only that method's setup, actual lookup target, and current failure. **Each Setup Method shows exactly one Acquisition Path.** An aggregate Provider error may summarize that several paths failed, but it must never replace, merge, or rewrite an individual path failure. An unsupported plan has no Acquisition Path; Troubleshoot shows its Provider-level setup guidance directly. For SecretStorage-backed methods, the same method detail also offers the Set / Replace Key action so a failed or first-time Provider can be recovered without opening the Provider's monitor menu. When a method defines a login command, Troubleshoot also offers Re-login: it runs that command in a VS Code terminal and then offers Refresh. Login commands never contain secrets.
 
 Example:
 
@@ -199,6 +200,10 @@ An exhausted valid quota is a valid Provider snapshot with zero remaining allowa
 ### Codex: 5-hour limit not shown
 
 [OpenAI Support confirmation](https://community.openai.com/t/has-the-5-hour-usage-session-been-removed-from-codex-cli/1387701/3) — The Codex 5-hour usage limit is temporarily lifted for Plus, Pro, and Business users, so weekly-only quota responses are currently expected.
+
+### Alibaba: login expires every 24 hours
+
+The Bailian CLI (`bl`) console session lasts 24 hours and polling does not extend it. Run Troubleshoot → 🔑 Re-login. AK/SK auto-renewal (`bl auth login --open-api`) is not used: it stores an account-level Alibaba Cloud key in plain text in `~/.bailian/config.json`.
 
 ## Security boundary
 

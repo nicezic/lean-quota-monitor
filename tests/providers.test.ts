@@ -339,7 +339,7 @@ test('Copilot parses premium interactions and rejects free tier with PLAN_REQUIR
   );
 });
 
-test('Qwen Token Plan parses the measured monthly response and rejects missing quota data', () => {
+test('Alibaba Token Plan parses the measured monthly response and rejects missing quota data', () => {
   // Live-verified `bl usage token-plan --output json` response (international console, 2026-11-12).
   const snapshot = parseQwenTokenPlanQuota({
     per1MonthPercentage: 0.0016239421280377778,
@@ -362,7 +362,7 @@ test('Qwen Token Plan parses the measured monthly response and rejects missing q
   );
 });
 
-test('Qwen Coding Plan parses CLI fixture windows and flags missing subscription', () => {
+test('Alibaba Coding Plan parses CLI fixture windows and flags missing subscription', () => {
   // Upstream bailian-cli fixture (coding-plan-usage.test.ts); not live-verified yet.
   const snapshot = parseQwenCodingPlanQuota({
     instanceType: 'pro',
