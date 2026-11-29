@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Re-login notification tells first-time international-site users to run the Setup command with `--console-site international`.
+
 ## 0.1.7 - 2026-11-30
 
 - Rename the default Provider Names to `Alibaba Token Plan` and `Alibaba Coding Plan`: Alibaba Cloud Model Studio sells them, and they include non-Qwen models. Setting keys and status bar names (`QWEN` / `QWC`) are unchanged.

@@ -1026,7 +1026,8 @@ export function createMonitorUI(deps: MonitorUIDeps) {
         terminal.show();
         terminal.sendText(loginMethod.login);
         const action = await vscode.window.showInformationMessage(
-          `Finish the login in the browser, then refresh ${configuredProviderName(id, provider.providerName)}.`,
+          // shortcut: only the Bailian CLI defines a login today; move this hint into the provider definition when another provider adds one.
+          `Finish the login in the browser, then refresh ${configuredProviderName(id, provider.providerName)}. International site, first login: run the Setup command with --console-site international instead.`,
           'Refresh',
         );
         if (action === 'Refresh') {
