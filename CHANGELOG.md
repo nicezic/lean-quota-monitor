@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 - 2026-12-07
 
+- Monitor Quick Pick lists every quota window from longest to shortest (`1m 97% 30d | 1w 80% 2d | 5h 40% 2h`), warns on each window below the threshold, and shows Status Bar visibility as `👁️` / `🙈`.
 - Re-login notification tells first-time international-site users to run the Setup command with `--console-site international`.
 
 ## 0.1.7 - 2026-11-30

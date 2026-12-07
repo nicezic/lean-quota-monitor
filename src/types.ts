@@ -30,7 +30,7 @@ export interface QuotaWindow {
   resetAt?: Date;
 }
 
-const WINDOW_PRIORITY: Record<WindowType, number> = {
+export const WINDOW_PRIORITY: Record<WindowType, number> = {
   '5hour': 0,
   '1day': 1,
   '1week': 2,

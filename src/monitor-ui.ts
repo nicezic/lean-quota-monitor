@@ -1168,10 +1168,9 @@ export function createMonitorUI(deps: MonitorUIDeps) {
       const threshold = lowQuotaWarningThreshold();
       const prefix = quickProviderPrefix(state, primaryWindow, threshold);
       const visible = keyVisible(key, customProviders, visibilityOverride);
-      const visibilityStatus = visible ? 'Showing' : 'Hiding';
       items.push({
         label: `${prefix ? `${prefix} ` : ''}${configuredProviderName(key, provider.providerName)}`,
-        description: `${quickProviderDescription(state, primaryWindow, threshold)} · ${visibilityStatus}`,
+        description: `${quickProviderDescription(state, threshold)} | ${visible ? '👁️' : '🙈'}`,
         action: 'builtin',
         providerId: key,
         buttons: [{ iconPath: new vscode.ThemeIcon('refresh'), tooltip: 'Refresh now' }],
@@ -1185,11 +1184,10 @@ export function createMonitorUI(deps: MonitorUIDeps) {
       const state = customStates[key] ?? {};
       if (!config) continue;
       const visible = keyVisible(key, customProviders, visibilityOverride);
-      const visibilityStatus = visible ? 'Showing' : 'Hiding';
       const outputText = state.output ?? (state.error ? displayError(state.error) : 'Loading…');
       items.push({
         label: `[custom] ${key}`,
-        description: `${outputText} · ${visibilityStatus}`,
+        description: `${outputText} | ${visible ? '👁️' : '🙈'}`,
         action: 'custom',
         customName: key,
         buttons: [{ iconPath: new vscode.ThemeIcon('refresh'), tooltip: 'Refresh now' }],

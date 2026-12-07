@@ -20,7 +20,7 @@ When multiple windows exist (e.g. 5h and 1w):
 3. **Tie-breaking**: Ties among multiple urgent windows favor lower remaining percentage first, then shorter window durations (immediate exhaustion risk).
 4. **Opt-out**: Setting the warning threshold to `'off'` pins the Primary Window unconditionally.
 
-Complete multi-window breakdowns remain accessible in Hover details.
+Complete multi-window breakdowns remain accessible in Hover details and the Monitor Quick Pick.
 
 ## Why
 

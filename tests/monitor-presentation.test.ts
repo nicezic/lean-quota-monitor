@@ -8,6 +8,7 @@ import {
   providerDetail,
   providerHasCurrentData,
   providerStatusText,
+  quickProviderDescription,
 } from '../src/monitor-presentation.ts';
 import { pickPresentedWindow } from '../src/types.ts';
 
@@ -67,6 +68,43 @@ test('quota presentation formats status text, detail, and respects preemption an
   // Low quota warning thresholds: disabled (null) and custom (10%)
   assert.equal(providerStatusText('GPT', urgentState, '1week', null), 'GPT 60% 1w');
   assert.equal(providerStatusText('GPT', urgentState, '1week', 10), 'GPT 60% 1w');
+});
+
+test('quick pick description lists every window from longest to shortest', () => {
+  const now = Date.parse('2026-08-19T00:00:00Z');
+  const state: ProviderState = {
+    snapshot: {
+      kind: 'quota',
+      providerId: 'opencode',
+      presentedWindow: '1month',
+      windows: [
+        {
+          type: '5hour',
+          usedPercent: 60,
+          remainingPercent: 40,
+          resetAt: new Date(now + 2 * 60 * 60_000),
+        },
+        {
+          type: '1month',
+          usedPercent: 3,
+          remainingPercent: 97,
+          resetAt: new Date(now + 30 * 24 * 60 * 60_000),
+        },
+        {
+          type: '1week',
+          usedPercent: 20,
+          remainingPercent: 80,
+          resetAt: new Date(now + 2 * 24 * 60 * 60_000),
+        },
+      ],
+    },
+  };
+
+  // All windows, longest first, regardless of the presented window
+  assert.equal(quickProviderDescription(state, 20, now), '1m 97% 30d | 1w 80% 2d | 5h 40% 2h');
+
+  // Every window at or below the threshold carries its own warning marker
+  assert.equal(quickProviderDescription(state, 45, now), '1m 97% 30d | 1w 80% 2d | ⚠️ 5h 40% 2h');
 });
 
 test('pickPresentedWindow resolves selection rules', () => {

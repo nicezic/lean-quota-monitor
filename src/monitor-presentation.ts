@@ -6,6 +6,7 @@ import {
   pickPresentedWindow,
   type QuotaSnapshot,
   type QuotaWindow,
+  WINDOW_PRIORITY,
   WINDOW_TYPES,
   type WindowType,
 } from './types.ts';
@@ -175,25 +176,28 @@ export function quickProviderPrefix(
 
 export function quickProviderDescription(
   state: ProviderState,
-  primaryWindow?: WindowType,
   warningThreshold: number | null = 20,
   nowMs = Date.now(),
 ): string {
-  if (typeof warningThreshold === 'number' && warningThreshold > 100) {
-    nowMs = warningThreshold;
-    warningThreshold = 20;
-  }
   if (state.error) return providerErrorSummary(state.error);
   if (!state.snapshot) return 'Loading…';
   if (state.snapshot.kind === 'credit') {
     return `Remaining ${state.snapshot.formattedRemaining}`;
   }
-  const window = presentedWindow(state.snapshot, primaryWindow, warningThreshold);
-  if (!window) return '--';
-  const reset = resetRemaining(window.resetAt, nowMs);
-  const isWarning = warningThreshold !== null && window.remainingPercent <= warningThreshold;
-  const warningPrefix = isWarning ? '⚠️ ' : '';
-  return `${warningPrefix}[${window.type}] ${shortPercent(window.remainingPercent)}${reset ? ` · ${reset}` : ''}`;
+  const windows = [...state.snapshot.windows].sort(
+    (a, b) => WINDOW_PRIORITY[b.type] - WINDOW_PRIORITY[a.type],
+  );
+  if (windows.length === 0) return '--';
+
+  return windows
+    .map((window) => {
+      const reset = resetRemaining(window.resetAt, nowMs);
+      const isWarning = warningThreshold !== null && window.remainingPercent <= warningThreshold;
+      const warningPrefix = isWarning ? '⚠️ ' : '';
+      const short = WINDOW_TYPES[window.type].short;
+      return `${warningPrefix}${short} ${shortPercent(window.remainingPercent)}${reset ? ` ${reset}` : ''}`;
+    })
+    .join(' | ');
 }
 
 function resetDuration(resetAt: Date | undefined, nowMs = Date.now()): string {
