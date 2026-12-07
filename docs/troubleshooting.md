@@ -205,6 +205,10 @@ An exhausted valid quota is a valid Provider snapshot with zero remaining allowa
 
 The Bailian CLI (`bl`) console session lasts 24 hours and polling does not extend it. Run Troubleshoot → 🔑 Re-login. AK/SK auto-renewal (`bl auth login --open-api`) is not used: it stores an account-level Alibaba Cloud key in plain text in `~/.bailian/config.json`.
 
+### Claude: disappears from the Status Bar and comes back
+
+Troubleshoot shows `HTTP 429`: the Claude usage endpoint rate-limits frequent polling ([anthropics/claude-code#30930](https://github.com/anthropics/claude-code/issues/30930); users report recovery after 3–5 minutes). A failed refresh hides Claude until the next success (ADR 0001). Keep `leanQuotaMonitor.refreshIntervalSeconds` at the default `180` or higher; `30` triggers it.
+
 ## Security boundary
 
 Troubleshooting must never expose:
