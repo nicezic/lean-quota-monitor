@@ -811,20 +811,22 @@ Implementation: `src/providers/qwen.ts`
 
 ### Credential authority
 
-The extension does not own an Alibaba credential. Authentication and region stay inside the installed **Bailian CLI** (`bl`), the official Alibaba Cloud Model Studio CLI. Console login saves the console site, and usage commands follow it:
+The extension does not own an Alibaba credential. Authentication and region stay inside the installed **Bailian CLI** (`bl`), the official Alibaba Cloud Model Studio CLI. OAuth login saves the console site, and usage commands follow it:
 
 ```text
-bl auth login --console --console-site domestic       # domestic (bailian.console.aliyun.com)
-bl auth login --console --console-site international  # international (modelstudio.console.alibabacloud.com)
+bl auth login --oauth --console-site domestic       # domestic (bailian.console.aliyun.com)
+bl auth login --oauth --console-site international  # international (modelstudio.console.alibabacloud.com)
 ```
 
-`--console-site` works only with `--console`. Without it the CLI reuses the saved console site (measured on `bl` 2.10.1), so Re-login passes no site.
+`--console-site` applies to `--oauth`, `--console`, and `--open-api`. Without it the CLI resolves the site as flag → saved config → domestic (`bailian-cli-core` 2.20.0), so Re-login passes no site; the Re-login toast tells first-time international users to run `bl auth login --oauth --console-site international` instead. Headless and Remote SSH hosts add `--no-browser` and paste the callback URL. OAuth requires `bl` 2.16.0 or newer (CLI changelog), so Troubleshoot tells a user who sees an unknown-option error to run `bl update`.
 
 Region is a property of the CLI login, not product configuration. The international site is live-verified; the domestic site uses the same command path but is not live-verified yet. A model API key is not a quota credential: the console gateway rejects it with `BailianGateway.Login.NotLogined`, and the CLI has no API-key path for usage commands.
 
-**The console session lasts 24 hours**, and polling does not extend it (live-verified). On expiry `bl usage` exits with code 3 → `AUTH_REQUIRED`; Troubleshoot → 🔑 Re-login runs `bl auth login --console` in a VS Code terminal.
+**OAuth is the login route** (`bl auth login --oauth`), as the CLI documents: one authorization covers the console and OpenAPI management commands, it stays valid for days and renews automatically, and `bl auth status` reports `Aliyun OAuth: configured`. A `--console` login is the older compatible route (one-day session per the installation guide), and polling does not extend it; Re-login switches the login route to OAuth (existing credentials can coexist). When the session is missing or expired `bl usage` exits with code 3 → `AUTH_REQUIRED`; Troubleshoot → 🔑 Re-login runs `bl auth login --oauth` in a VS Code terminal.
 
-**AK/SK auto-renewal is not used.** The CLI can renew an expired session from Alibaba Cloud OpenAPI AK/SK (`bl auth login --open-api`), but AK/SK is an account-level credential that the CLI stores in plain text in `~/.bailian/config.json`, and the command can leave it in shell history. Troubleshoot only names the route and this reason. `bl` 2.14.0 (2026-11-30) offers no other renewal route.
+**AK/SK is not used.** The CLI also logs in from Alibaba Cloud OpenAPI AK/SK (`bl auth login --open-api`), but AK/SK is an account-level credential that the CLI stores in plain text in `~/.bailian/config.json`, and the command can leave it in shell history. `docs/troubleshooting.md` names the route and this reason. OAuth additionally issues temporary STS credentials for OpenAPI signing.
+
+Accounts with a Token Plan can read the credits of the **team edition** through OpenAPI (`GetSubscriptionStats`, `GET /tokenplan/subscription/stats`). Personal-plan usage is console-only, so the CLI stays the only quota source here.
 
 Required executable:
 
@@ -890,7 +892,7 @@ Implementation: `src/providers/qwen.ts`
 
 ### Credential authority
 
-The same Bailian CLI console login as Token Plan, including the 24-hour session, Re-login, and the AK/SK decision. The CLI selects the Coding Plan commodity code from the saved console site (`sfm_codingplan_public_cn` / `sfm_codingplan_public_intl`), so no region configuration exists here either.
+The same Bailian CLI OAuth login as Token Plan, including Re-login and the AK/SK decision. The CLI selects the Coding Plan commodity code from the saved console site (`sfm_codingplan_public_cn` / `sfm_codingplan_public_intl`), so no region configuration exists here either.
 
 ### Quota request
 

@@ -9,7 +9,7 @@ Track subscription usage limits, remaining quota, reset times, and credits direc
 ![Lean Quota Monitor](.github/assets/lean-quota-monitor.png)
 
 ```text
-GPT 99% 1w 6d │ AGY 98% 1w 3d │ M3 99% 1w 23h │ OR $74.75
+GPT 99% 1w 6d │ AGY 98% 1w 3d │ M4 99% 1w 23h │ OR $74.75
 ```
 
 Quota providers show the remaining percentage, window type (`5h`, `1d`, `1w`, `1m`), and reset countdown. Credit providers show **Remaining Credit**. Each quota provider presents one window at a time — its **Primary Window** (the longest duration by default). When any other window drops to or below the **Low Quota Warning Threshold** (default `20%`, or `off`), the Status Bar preempts to that window with a `⚠️` marker (e.g. `⚠️ GPT 15% 5h 12m`) until it recovers.
@@ -22,7 +22,7 @@ Quota providers show the remaining percentage, window type (`5h`, `1d`, `1w`, `1
 | Anthropic | Claude | `CLA` | Local Claude Code OAuth login | |
 | GitHub | Copilot | `Copilot` | Local `gh auth login` or GitHub Token | 1m premium requests window |
 | Google | Gemini / Antigravity | `AGY` | AGY CLI `/quota` | |
-| MiniMax | Token Plan | `M3` | Token Plan API Key in VS Code SecretStorage | |
+| MiniMax | Token Plan | `M4` | Token Plan API Key in VS Code SecretStorage | |
 | Moonshot AI | Kimi Code | `KIMI` | Kimi Code API Key in VS Code SecretStorage | |
 | Z.AI | GLM Coding Plan | `GLM` | Coding Plan API Key in VS Code SecretStorage | |
 | OpenRouter | Credit | `OR` | Management Key in VS Code SecretStorage | |
@@ -30,8 +30,8 @@ Quota providers show the remaining percentage, window type (`5h`, `1d`, `1w`, `1
 | Anomaly | OpenCode Go | `OCG` | Go API Key in VS Code SecretStorage | 5h / 1w / 1m windows |
 | DeepSeek | Balance | `DS` | API Key in VS Code SecretStorage or `DEEPSEEK_API_KEY` | |
 | Cognition | Devin | `DEV` | Local Devin CLI login | 1w / 1d windows |
-| Alibaba | Token Plan | `QWEN` | Bailian CLI console login (24h session) | 1m window |
-| Alibaba | Coding Plan | `QWC` | Bailian CLI console login (24h session) | 5h / 1w / 1m windows |
+| Alibaba | Token Plan | `QWEN` | Bailian CLI OAuth login (renews automatically) | 1m window |
+| Alibaba | Coding Plan | `QWC` | Bailian CLI OAuth login (renews automatically) | 5h / 1w / 1m windows |
 
 Exact acquisition and normalization contracts live in [`docs/provider-acquisition-spec.md`](docs/provider-acquisition-spec.md).
 

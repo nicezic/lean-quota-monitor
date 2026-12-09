@@ -1027,11 +1027,11 @@ export function createMonitorUI(deps: MonitorUIDeps) {
         terminal.sendText(loginMethod.login);
         const action = await vscode.window.showInformationMessage(
           // shortcut: only the Bailian CLI defines a login today; move this hint into the provider definition when another provider adds one.
-          `Finish the login in the browser, then refresh ${configuredProviderName(id, provider.providerName)}. International site, first login: run the Setup command with --console-site international instead.`,
+          `Finish the login in the browser, then refresh ${configuredProviderName(id, provider.providerName)}. International site, first login: run ${loginMethod.login} --console-site international instead. If that command reported an unknown option, run bl update, then Re-login again.`,
           'Refresh',
         );
         if (action === 'Refresh') {
-          // Providers sharing this login (one bl console session) recover together.
+          // Providers sharing this login (one Bailian OAuth session) recover together.
           await Promise.all(
             PROVIDERS.filter((other) =>
               troubleshootMethods(other.id).some((m) => m.login === loginMethod.login),

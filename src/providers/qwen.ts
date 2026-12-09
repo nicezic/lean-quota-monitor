@@ -11,7 +11,7 @@ import {
 
 const execFileAsync = promisify(execFile);
 
-// The Bailian CLI owns the console credential and the region: `bl auth login --console`
+// The Bailian CLI owns the console credential and the region: `bl auth login --oauth`
 // saves the console site (domestic / international), and usage commands follow it.
 async function blUsageJson(
   command: 'token-plan' | 'coding-plan',
@@ -119,14 +119,16 @@ export async function fetchQwenCodingPlanQuota(): Promise<QuotaSnapshot> {
   return parseQwenCodingPlanQuota(await blUsageJson('coding-plan'));
 }
 
-// Without --console-site the CLI reuses the saved console site (bl 2.10.1).
-const BAILIAN_LOGIN = 'bl auth login --console';
+// The CLI resolves the console site from the flag, else the saved config, else domestic, so Re-login
+// passes no site; the toast covers a first international login (verified in bailian-cli 2.20.0).
+const BAILIAN_LOGIN = 'bl auth login --oauth';
 
-const CONSOLE_LOGIN_SETUP = [
-  'Install Bailian CLI (bl), then log in. The console session lasts 24 hours, so run the same command again when it expires:',
-  '  domestic:      bl auth login --console --console-site domestic',
-  '  international: bl auth login --console --console-site international',
-  'AK/SK auto-renewal (bl auth login --open-api) is not used: it stores an account-level key in plain text.',
+const BAILIAN_OAUTH_SETUP = [
+  'Install or update Bailian CLI (bl 2.16.0+ for --oauth).',
+  'Then log in with OAuth (renews automatically; also covers OpenAPI management commands):',
+  '  domestic:      bl auth login --oauth --console-site domestic',
+  '  international: bl auth login --oauth --console-site international',
+  'Check the result with bl auth status. If bl reports an unknown option, run bl update. Headless hosts add --no-browser and paste the callback URL.',
 ].join('\n');
 
 export const qwenProvider: BuiltInProviderDefinition = {
@@ -142,7 +144,7 @@ export const qwenProvider: BuiltInProviderDefinition = {
           acquire: fetchQwenTokenPlanQuota,
           troubleshoot: {
             title: 'Bailian CLI (bl)',
-            setup: CONSOLE_LOGIN_SETUP,
+            setup: BAILIAN_OAUTH_SETUP,
             lookup: { kind: 'executable', command: 'bl' },
             login: BAILIAN_LOGIN,
           },
@@ -165,7 +167,7 @@ export const qwenCodingProvider: BuiltInProviderDefinition = {
           acquire: fetchQwenCodingPlanQuota,
           troubleshoot: {
             title: 'Bailian CLI (bl)',
-            setup: CONSOLE_LOGIN_SETUP,
+            setup: BAILIAN_OAUTH_SETUP,
             lookup: { kind: 'executable', command: 'bl' },
             login: BAILIAN_LOGIN,
           },

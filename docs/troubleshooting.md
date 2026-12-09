@@ -201,9 +201,21 @@ An exhausted valid quota is a valid Provider snapshot with zero remaining allowa
 
 [OpenAI Support confirmation](https://community.openai.com/t/has-the-5-hour-usage-session-been-removed-from-codex-cli/1387701/3) — The Codex 5-hour usage limit is temporarily lifted for Plus, Pro, and Business users, so weekly-only quota responses are currently expected.
 
-### Alibaba: login expires every 24 hours
+### Alibaba: the provider asks to log in again
 
-The Bailian CLI (`bl`) console session lasts 24 hours and polling does not extend it. Run Troubleshoot → 🔑 Re-login. AK/SK auto-renewal (`bl auth login --open-api`) is not used: it stores an account-level Alibaba Cloud key in plain text in `~/.bailian/config.json`.
+The extension holds no Alibaba credential. The Bailian CLI (`bl`) does, and `bl usage` reads whatever console session the CLI has, so a missing or expired session surfaces as `AUTH_REQUIRED` (`bl` exit code 3). Run Troubleshoot → 🔑 Re-login: it runs `bl auth login --oauth` in a VS Code terminal, then choose **Refresh** in the notification to re-read every Alibaba provider.
+
+OAuth is the CLI's documented login route: one authorization covers the console and OpenAPI management commands, it stays valid for days and renews automatically, and `bl auth status` reports `Aliyun OAuth: configured`. The older `bl auth login --console` route has a one-day session per the installation guide and polling does not extend it; Re-login switches the login route to OAuth (existing credentials can coexist).
+
+| Situation | Command |
+| --- | --- |
+| Domestic site | `bl auth login --oauth --console-site domestic` |
+| International site | `bl auth login --oauth --console-site international` |
+| Headless / Remote SSH | `bl auth login --oauth --no-browser`, then paste the callback URL |
+| Check what the CLI holds | `bl auth status` |
+| Manual check of the raw payload | `bl usage token-plan --output json` |
+
+Without `--console-site` the CLI reuses the saved site (flag → saved config → domestic), so Re-login passes no site. For a first login on the international site, run `bl auth login --oauth --console-site international` instead; otherwise Re-login authenticates the domestic site. OAuth needs `bl` 2.16.0 or newer: if `bl` reports an unknown option, run `bl update`. AK/SK (`bl auth login --open-api`) is not used: it stores an account-level Alibaba Cloud key in plain text in `~/.bailian/config.json`.
 
 ### Claude: disappears from the Status Bar and comes back
 

@@ -262,8 +262,8 @@
           },
           "leanQuotaMonitor.minimaxStatusBarName": {
             "type": "string",
-            "default": "M3",
-            "description": "Status bar name for MiniMax quota (default: M3).",
+            "default": "M4",
+            "description": "Status bar name for MiniMax quota (default: M4).",
             "order": 20
           },
           "leanQuotaMonitor.minimaxVisible": {

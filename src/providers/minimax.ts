@@ -91,7 +91,7 @@ export async function fetchMiniMaxQuota(apiKey: string): Promise<QuotaSnapshot> 
 
 export const miniMaxProvider = defineSecretProvider({
   id: 'minimax',
-  statusBarName: 'M3',
+  statusBarName: 'M4',
   providerName: 'MiniMax',
   secret: {
     storageKey: 'leanQuotaMonitor.minimax.apiKey',

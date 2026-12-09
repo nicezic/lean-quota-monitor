@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9 - 2026-12-09
+
+- Alibaba providers log in with OAuth (`bl auth login --oauth`, `bl` 2.16.0+), which renews automatically instead of expiring every 24 hours. Setup, Re-login, and Troubleshoot use it, and Re-login tells a user on an older `bl` to run `bl update`.
+
 ## 0.1.8 - 2026-12-07
 
 - Monitor Quick Pick lists every quota window from longest to shortest (`1m 97% 30d | 1w 80% 2d | 5h 40% 2h`), warns on each window below the threshold, and shows Status Bar visibility as `👁️` / `🙈`.
