@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.10 - 2026-12-09
+
+- Rename the default Provider Names to `Alibaba Qwen Token Plan` and `Alibaba Qwen Coding Plan` so they match the `QWEN` / `QWC` status bar names. Setting keys and status bar names are unchanged.
+
 ## 0.1.9 - 2026-12-09
 
 - Alibaba providers log in with OAuth (`bl auth login --oauth`, `bl` 2.16.0+), which renews automatically instead of expiring every 24 hours. Setup, Re-login, and Troubleshoot use it, and Re-login tells a user on an older `bl` to run `bl update`.
