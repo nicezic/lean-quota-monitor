@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: publish-${{ github.ref }}
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   publish:
-    name: Publish to VS Code Marketplace and Open VSX
+    name: Publish to VS Code Marketplace, Open VSX, and GitHub Releases
     runs-on: ubuntu-latest
 
     steps:
@@ -44,15 +44,47 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Read version
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
       - name: Check and compile
         run: pnpm run check
 
+      - name: Package VSIX
+        run: pnpm run package:vsix
+
       - name: Publish to VS Code Marketplace
-        run: pnpm exec vsce publish --no-dependencies
+        run: pnpm exec vsce publish --packagePath "out/vsix/lean-quota-monitor-$VERSION.vsix" --skip-duplicate
         env:
           VSCE_PAT: ${{ secrets.AZURE_PAT_PERSONAL_ACCESS_TOKENS }}
 
       - name: Publish to Open VSX
-        run: CI=true pnpm dlx ovsx publish --no-dependencies
+        run: CI=true pnpm dlx ovsx publish "out/vsix/lean-quota-monitor-$VERSION.vsix" --skip-duplicate
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
+
+      - name: Create GitHub Release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VSIX="out/vsix/lean-quota-monitor-$VERSION.vsix"
+          NOTES="$(mktemp)"
+          awk -v v="$VERSION" '$0 ~ "^## " v " " {f=1; next} f && /^## / {exit} f' CHANGELOG.md > "$NOTES"
+
+          # A backfilled older tag must not take over "Latest"; only the highest tag may set it.
+          HIGHEST="$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/v##' | grep -v -- '-' | sort -V | tail -1)"
+          LATEST=()
+          [ "$VERSION" = "$HIGHEST" ] || LATEST=(--latest=false)
+
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            gh release upload "v$VERSION" "$VSIX" --clobber
+          elif [ -s "$NOTES" ]; then
+            gh release create "v$VERSION" "$VSIX" --verify-tag --title "v$VERSION" --notes-file "$NOTES" "${LATEST[@]}"
+          else
+            echo "::warning::CHANGELOG.md has no ## $VERSION section; using generated notes"
+            gh release create "v$VERSION" "$VSIX" --verify-tag --title "v$VERSION" --generate-notes "${LATEST[@]}"
+          fi
