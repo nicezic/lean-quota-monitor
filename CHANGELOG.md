@@ -6,7 +6,8 @@
 - Consecutive built-in refresh failures now add an automatic backoff (starting at 60 seconds, doubling up to 15 minutes, never below the refresh interval). Manual Refresh retries right away instead of waiting for backoff.
 - Claude checks now share attempt and backoff state across VS Code windows and honor `Retry-After` on HTTP 429, so multiple windows share one polling rate instead of multiplying it.
 - Refresh intervals under 180 seconds now warn that providers may temporarily limit frequent checks.
-- The minimum refresh interval is now 60 seconds; lower stored values are treated as 60 seconds.
+- The minimum refresh interval is now 60 seconds; lower stored values are treated as 60 seconds. The maximum is now 86400 seconds (1 day); larger stored values are treated as 86400.
+- Refresh All now also reruns custom providers instead of joining an in-flight custom refresh.
 - Use the official Provider Names `Alibaba Token Plan` and `Alibaba Coding Plan`. Setting keys and status bar names (`QWEN` / `QWC`) are unchanged.
 
 ## 0.1.9 - 2026-12-09

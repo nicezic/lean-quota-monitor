@@ -203,13 +203,17 @@ export function activate(context: vscode.ExtensionContext): void {
     );
   }
 
-  async function refreshConfiguredCustoms() {
+  async function refreshConfiguredCustoms(force = false) {
     const current = configuredCustomProviders();
     const previous = previousCustomProviders;
     previousCustomProviders = current;
     await Promise.all(
       Object.entries(current).map(([name, config]) =>
-        refreshCustom(name, config, previous[name]?.script === config.script ? 'join' : 'rerun'),
+        refreshCustom(
+          name,
+          config,
+          force || previous[name]?.script !== config.script ? 'rerun' : 'join',
+        ),
       ),
     );
   }
@@ -217,7 +221,7 @@ export function activate(context: vscode.ExtensionContext): void {
   async function refresh(force = false) {
     await Promise.all([
       ...PROVIDERS.map(({ id }) => refreshBuiltIn(id, force ? 'rerun' : 'join')),
-      refreshConfiguredCustoms(),
+      refreshConfiguredCustoms(force),
     ]);
     console.info(`[lean-quota-monitor] refresh complete: ${ui.statusText()}`);
   }

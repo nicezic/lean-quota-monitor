@@ -83,8 +83,9 @@
           "leanQuotaMonitor.refreshIntervalSeconds": {
             "type": "number",
             "minimum": 60,
+            "maximum": 86400,
             "default": 180,
-            "description": "Automatic refresh interval in seconds (minimum: 60, default: 180). Short intervals may cause providers to temporarily rate-limit usage checks.",
+            "description": "Automatic refresh interval in seconds (minimum: 60, maximum: 86400, default: 180). Short intervals may cause providers to temporarily rate-limit usage checks.",
             "order": 10
           },
           "leanQuotaMonitor.statusBarAlignment": {

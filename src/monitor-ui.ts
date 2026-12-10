@@ -847,7 +847,7 @@ export function createMonitorUI(deps: MonitorUIDeps) {
     const presets = [60, 120, 180, 300, 600, 1800, 3600];
     const validSeconds = (input: string): number | undefined => {
       const parsed = Number(input);
-      return Number.isInteger(parsed) && parsed >= 60 ? parsed : undefined;
+      return Number.isInteger(parsed) && parsed >= 60 && parsed <= 86400 ? parsed : undefined;
     };
     const current = refreshIntervalSeconds();
     const items: (vscode.QuickPickItem & { seconds?: number; custom?: boolean })[] = [
@@ -876,11 +876,11 @@ export function createMonitorUI(deps: MonitorUIDeps) {
       const result = await showInputWithBack({
         title: 'Refresh Interval · seconds',
         prompt:
-          'Whole number of at least 60 seconds (default: 180s). Short intervals may cause providers to temporarily rate-limit usage checks.',
+          'Whole number between 60 and 86400 seconds (default: 180s). Short intervals may cause providers to temporarily rate-limit usage checks.',
         placeholder: '180',
         validate: (input) => {
           if (validSeconds(input) === undefined) {
-            return 'Enter a whole number of at least 60 seconds.';
+            return 'Enter a whole number between 60 and 86400 seconds.';
           }
           return undefined;
         },

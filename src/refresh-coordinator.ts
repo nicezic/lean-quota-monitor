@@ -1,8 +1,14 @@
 export type ConcurrentRefreshPolicy = 'join' | 'rerun';
 
-/** Stored refresh intervals are clamped to the 60s floor; non-numeric values fall back to 180s. */
+/**
+ * Stored refresh intervals are clamped between the 60s floor and the 86400s
+ * (1 day) ceiling; non-numeric values fall back to 180s. The ceiling keeps
+ * the timer delay below the 2^31-1ms setTimeout overflow point.
+ */
 export function normalizeRefreshIntervalSeconds(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) ? Math.max(60, value) : 180;
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(86_400, Math.max(60, value))
+    : 180;
 }
 
 export const BACKOFF_FIRST_MS = 60_000;

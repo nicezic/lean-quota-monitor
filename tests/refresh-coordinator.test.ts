@@ -78,11 +78,13 @@ test('failureDelayMs follows the 60s doubling backoff under the base interval', 
   assert.equal(failureDelayMs(6, 30_000), 900_000);
 });
 
-test('normalizeRefreshIntervalSeconds falls back to 180 and clamps to 60', () => {
+test('normalizeRefreshIntervalSeconds falls back to 180 and clamps to 60..86400', () => {
   assert.equal(normalizeRefreshIntervalSeconds('abc'), 180);
   assert.equal(normalizeRefreshIntervalSeconds(Number.NaN), 180);
   assert.equal(normalizeRefreshIntervalSeconds(undefined), 180);
   assert.equal(normalizeRefreshIntervalSeconds(Number.POSITIVE_INFINITY), 180);
   assert.equal(normalizeRefreshIntervalSeconds(30), 60);
   assert.equal(normalizeRefreshIntervalSeconds(180), 180);
+  assert.equal(normalizeRefreshIntervalSeconds(86_400), 86_400);
+  assert.equal(normalizeRefreshIntervalSeconds(1e9), 86_400);
 });
