@@ -1,7 +1,7 @@
 {
   "name": "lean-quota-monitor",
   "displayName": "Lean Quota Monitor",
-  "description": "Monitor AI usage limits, quotas, reset times, and credits in the VS Code status bar — Codex, Claude Code, GitHub Copilot, Gemini/Antigravity, MiniMax, Kimi, GLM, OpenRouter, Vercel AI Gateway, OpenCode Go, DeepSeek, Devin, and Alibaba Token Plan / Coding Plan.",
+  "description": "Monitor AI usage limits, quotas, reset times, and credits in the VS Code status bar — Codex, Claude Code, GitHub Copilot, Gemini/Antigravity, MiniMax, Kimi, GLM, OpenRouter, Vercel AI Gateway, OpenCode Go, DeepSeek, Devin, Ollama Cloud, and Alibaba Token Plan / Coding Plan.",
   "icon": "images/icon.png",
   "version": "0.1.9",
   "publisher": "nicezic",
@@ -58,6 +58,8 @@
     "bailian",
     "vercel",
     "vercel ai gateway",
+    "ollama",
+    "ollama cloud",
     "vibe coding"
   ],
   "activationEvents": [
@@ -135,7 +137,8 @@
               "devin",
               "copilot",
               "qwen",
-              "qwenCoding"
+              "qwenCoding",
+              "ollamaCloud"
             ],
             "items": {
               "type": "string"
@@ -599,6 +602,42 @@
             ],
             "default": "auto",
             "description": "Default Quota Window On Status Bar for Alibaba Coding Plan. 'auto' uses the provider default (longest duration: 1month); a shorter window at or below the Low Quota Warning Threshold preempts with ⚠️.",
+            "order": 40
+          }
+        }
+      },
+      {
+        "title": "Lean Quota Monitor: Ollama Cloud",
+        "order": 93,
+        "properties": {
+          "leanQuotaMonitor.ollamaCloudProviderName": {
+            "type": "string",
+            "default": "Ollama Cloud",
+            "description": "Display name shown in hover details for Ollama Cloud quota and balance (default: Ollama Cloud).",
+            "order": 10
+          },
+          "leanQuotaMonitor.ollamaCloudStatusBarName": {
+            "type": "string",
+            "default": "OLC",
+            "description": "Status bar name for Ollama Cloud quota and balance (default: OLC).",
+            "order": 20
+          },
+          "leanQuotaMonitor.ollamaCloudVisible": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show Ollama Cloud quota and balance in the Status Bar. Hover details remain visible.",
+            "order": 30
+          },
+          "leanQuotaMonitor.ollamaCloudPrimaryWindow": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "5hour",
+              "1week",
+              "1month"
+            ],
+            "default": "auto",
+            "description": "Default Quota Window On Status Bar for Ollama Cloud. 'auto' uses the provider default (1month for credit plans, 1week for legacy plans); a shorter window at or below the Low Quota Warning Threshold preempts with ⚠️.",
             "order": 40
           }
         }

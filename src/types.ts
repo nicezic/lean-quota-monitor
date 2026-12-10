@@ -12,7 +12,8 @@ export type ProviderId =
   | 'devin'
   | 'copilot'
   | 'qwen'
-  | 'qwenCoding';
+  | 'qwenCoding'
+  | 'ollamaCloud';
 
 export const WINDOW_TYPES = {
   '5hour': { short: '5h' },

@@ -673,6 +673,56 @@ Official reference:
 
 ---
 
+## Ollama Cloud
+
+### Credential authority
+
+Ollama Cloud uses a **Cloud API Key** stored in VS Code `SecretStorage`, or the `OLLAMA_API_KEY` environment variable.
+
+### Acquire
+
+```text
+GET https://ollama.com/api/balance
+Authorization: Bearer <Ollama Cloud API Key>
+User-Agent: lean-quota-monitor
+```
+
+HTTP timeout: 15 seconds. The endpoint allows 10 requests per minute per user, which the minimum 60-second refresh interval respects.
+
+### Parse / normalize
+
+Credit plans report included credits:
+
+```text
+included.balance_usd
+included.allowance_usd
+included.period.until
+  → 1month window, remainingPercent = clamp(balance_usd / allowance_usd × 100, 0, 100)
+  → resetAt = period.until when valid
+```
+
+Legacy plans report session and weekly limits. The session limit is the 5-hour coding session window:
+
+```text
+included.session.remaining_percent
+included.session.resets_at
+  → 5hour window
+
+included.weekly.remaining_percent
+included.weekly.resets_at
+  → 1week window
+```
+
+Either legacy window alone is a valid snapshot. A snapshot holds either a quota or a credit value, so `purchased.balance_usd` becomes a `CreditSnapshot` only when no included quota window is usable (for example a zero allowance). A response with no usable included window and no valid purchased balance raises `SCHEMA_CHANGED`.
+
+Official references:
+
+- https://docs.ollama.com/api/balance
+- https://ollama.com/blog/launch (legacy plans' 5-hour coding session window)
+- https://ollama.com/blog/transparent-pricing (new plans drop the 5-hour and weekly limits)
+
+---
+
 ## Devin
 
 Implementation: `src/providers/devin.ts`

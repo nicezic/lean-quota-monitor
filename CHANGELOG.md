@@ -9,6 +9,7 @@
 - The minimum refresh interval is now 60 seconds; lower stored values are treated as 60 seconds. The maximum is now 86400 seconds (1 day); larger stored values are treated as 86400.
 - Refresh All now also reruns custom providers instead of joining an in-flight custom refresh.
 - Use the official Provider Names `Alibaba Token Plan` and `Alibaba Coding Plan`. Setting keys and status bar names (`QWEN` / `QWC`) are unchanged.
+- Add Ollama Cloud provider with API Key setup in VS Code SecretStorage (or `OLLAMA_API_KEY`): credit plans show the monthly included-credit window, legacy plans show the 5-hour session and weekly windows, and a purchased balance shows as credit when no included window is usable.
 
 ## 0.1.9 - 2026-12-09
 

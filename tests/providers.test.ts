@@ -18,6 +18,7 @@ import {
 import { parseAgyQuota } from '../src/providers/gemini.ts';
 import { parseKimiQuota } from '../src/providers/kimi.ts';
 import { parseMiniMaxQuota } from '../src/providers/minimax.ts';
+import { parseOllamaCloudBalance } from '../src/providers/ollama.ts';
 import { parseCodexAppServerRateLimits, parseCodexDirectQuota } from '../src/providers/openai.ts';
 import { parseOpenCodeGoUsage } from '../src/providers/opencode.ts';
 import { parseOpenRouterCredits } from '../src/providers/openrouter.ts';
@@ -269,6 +270,117 @@ test('DeepSeek parses CNY and USD balances with currency formatting and rejects 
     () => parseDeepSeekBalance({ is_available: true, balance_infos: [] }),
     (e) => (e as { code?: string }).code === 'SCHEMA_CHANGED',
   );
+});
+
+test('Ollama Cloud parses credit-plan monthly quota from included balance', () => {
+  const snapshot = parseOllamaCloudBalance({
+    included: {
+      balance_usd: 72.5,
+      allowance_usd: 100,
+      period: { from: '2026-09-15T09:30:00Z', until: '2026-10-15T09:30:00Z' },
+    },
+    purchased: { balance_usd: 25 },
+  });
+  assert.equal(snapshot.kind, 'quota');
+  assert.equal(snapshot.providerId, 'ollamaCloud');
+  if (snapshot.kind !== 'quota') return;
+  assert.equal(snapshot.presentedWindow, '1month');
+  assert.equal(snapshot.windows.length, 1);
+  assert.equal(snapshot.windows[0].type, '1month');
+  assert.equal(snapshot.windows[0].remainingPercent, 72.5);
+  assert.equal(snapshot.windows[0].usedPercent, 27.5);
+  assert.equal(snapshot.windows[0].resetAt?.toISOString(), '2026-10-15T09:30:00.000Z');
+});
+
+test('Ollama Cloud clamps credit-plan remaining percent and falls back to purchased credit', () => {
+  const clamped = parseOllamaCloudBalance({
+    included: { balance_usd: 150, allowance_usd: 100 },
+    purchased: { balance_usd: 25 },
+  });
+  assert.equal(clamped.kind, 'quota');
+  if (clamped.kind === 'quota') assert.equal(clamped.windows[0].remainingPercent, 100);
+
+  const purchased = parseOllamaCloudBalance({
+    included: { balance_usd: 0, allowance_usd: 0 },
+    purchased: { balance_usd: 25 },
+  });
+  assert.equal(purchased.kind, 'credit');
+  assert.equal(purchased.providerId, 'ollamaCloud');
+  assert.equal(purchased.remainingCredits, 25);
+  assert.equal(purchased.formattedRemaining, '$25.00');
+
+  const zeroAllowance = parseOllamaCloudBalance({
+    included: {
+      balance_usd: 0,
+      allowance_usd: 0,
+      period: { from: '2026-09-15T09:30:00Z', until: '2026-10-15T09:30:00Z' },
+    },
+    purchased: { balance_usd: 25 },
+  });
+  assert.equal(zeroAllowance.kind, 'credit');
+});
+
+test('Ollama Cloud shows a negative included balance as 0% remaining', () => {
+  const snapshot = parseOllamaCloudBalance({
+    included: { balance_usd: -5, allowance_usd: 100 },
+    purchased: { balance_usd: 25 },
+  });
+  assert.equal(snapshot.kind, 'quota');
+  if (snapshot.kind !== 'quota') return;
+  assert.equal(snapshot.windows[0].type, '1month');
+  assert.equal(snapshot.windows[0].remainingPercent, 0);
+  assert.equal(snapshot.windows[0].usedPercent, 100);
+});
+
+test('Ollama Cloud parses legacy session and weekly quota windows', () => {
+  const snapshot = parseOllamaCloudBalance({
+    included: {
+      session: { remaining_percent: 75, resets_at: '2026-10-01T07:00:00Z' },
+      weekly: { remaining_percent: 40, resets_at: '2026-10-05T00:00:00Z' },
+    },
+    purchased: { balance_usd: 25 },
+  });
+  assert.equal(snapshot.kind, 'quota');
+  if (snapshot.kind !== 'quota') return;
+  assert.equal(snapshot.presentedWindow, '1week');
+  assert.deepEqual(
+    snapshot.windows.map((x) => [x.type, x.remainingPercent]),
+    [
+      ['1week', 40],
+      ['5hour', 75],
+    ],
+  );
+  const session = snapshot.windows.find((x) => x.type === '5hour');
+  assert.equal(session?.resetAt?.toISOString(), '2026-10-01T07:00:00.000Z');
+});
+
+test('Ollama Cloud accepts a session-only legacy response', () => {
+  const snapshot = parseOllamaCloudBalance({
+    included: {
+      session: { remaining_percent: 75, resets_at: '2026-10-01T07:00:00Z' },
+    },
+  });
+  assert.equal(snapshot.kind, 'quota');
+  if (snapshot.kind !== 'quota') return;
+  assert.equal(snapshot.presentedWindow, '5hour');
+  assert.deepEqual(
+    snapshot.windows.map((x) => [x.type, x.remainingPercent]),
+    [['5hour', 75]],
+  );
+});
+
+test('Ollama Cloud rejects responses with no usable included or purchased balance', () => {
+  for (const body of [
+    {},
+    { included: { weekly: { remaining_percent: 150 } } },
+    { included: { weekly: { remaining_percent: -1 } }, purchased: { balance_usd: -5 } },
+    { purchased: { balance_usd: '25' as unknown as number } },
+  ]) {
+    assert.throws(
+      () => parseOllamaCloudBalance(body),
+      (e) => (e as { code?: string }).code === 'SCHEMA_CHANGED',
+    );
+  }
 });
 
 test('Devin parses protobuf status into daily/weekly windows and extracts apiKey', () => {

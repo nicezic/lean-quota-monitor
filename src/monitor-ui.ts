@@ -72,6 +72,7 @@ const PROVIDER_SUPPORTED_WINDOWS: Partial<Record<ProviderId, readonly WindowType
   copilot: ['1month'],
   qwen: ['1month'],
   qwenCoding: ['5hour', '1week', '1month'],
+  ollamaCloud: ['5hour', '1week', '1month'],
 };
 
 const WINDOW_DESCRIPTIONS: Record<WindowType, string> = {

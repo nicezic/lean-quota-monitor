@@ -2,7 +2,7 @@
 
 **One status bar. All your AI quotas.**
 
-Lean Quota Monitor is a VS Code AI usage and quota monitor for Codex, Claude Code, GitHub Copilot, Gemini / Antigravity, MiniMax, Kimi, GLM, OpenRouter, Vercel AI Gateway, OpenCode Go, DeepSeek, Devin, and Alibaba Token Plan / Coding Plan.
+Lean Quota Monitor is a VS Code AI usage and quota monitor for Codex, Claude Code, GitHub Copilot, Gemini / Antigravity, MiniMax, Kimi, GLM, OpenRouter, Vercel AI Gateway, OpenCode Go, DeepSeek, Devin, Ollama Cloud, and Alibaba Token Plan / Coding Plan.
 
 Track subscription usage limits, remaining quota, reset times, and credits directly in the VS Code Status Bar. Provider acquisition currently supports **Linux / Remote WSL**, **native Windows (Beta)**, and **macOS partial Beta** Extension Hosts. macOS currently supports Codex, AGY, and Copilot; Claude subscription quota is not enabled there because Claude Code stores its credentials in macOS Keychain.
 
@@ -32,6 +32,7 @@ Quota providers show the remaining percentage, window type (`5h`, `1d`, `1w`, `1
 | Cognition | Devin | `DEV` | Local Devin CLI login | 1w / 1d windows |
 | Alibaba | Token Plan | `QWEN` | Bailian CLI OAuth login (renews automatically) | 1m window |
 | Alibaba | Coding Plan | `QWC` | Bailian CLI OAuth login (renews automatically) | 5h / 1w / 1m windows |
+| Ollama | Cloud | `OLC` | Cloud API Key in VS Code SecretStorage or `OLLAMA_API_KEY` | Credit plans: monthly included credits; legacy plans: 5h session + weekly windows |
 
 Exact acquisition and normalization contracts live in [`docs/provider-acquisition-spec.md`](docs/provider-acquisition-spec.md).
 
@@ -69,6 +70,7 @@ For first-time setup of extension-owned keys, if the Provider is not visible, op
 | Vercel AI Gateway | Vercel AI Gateway API Key |
 | OpenCode Go | OpenCode Go API Key |
 | DeepSeek | DeepSeek API Key |
+| Ollama Cloud | Ollama Cloud API Key |
 
 The raw key is stored in VS Code `SecretStorage`; it is not written to normal settings or logs.
 
