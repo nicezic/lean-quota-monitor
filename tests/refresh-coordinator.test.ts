@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RefreshCoordinator } from '../src/refresh-coordinator.ts';
+import { failureDelayMs, RefreshCoordinator } from '../src/refresh-coordinator.ts';
 
 function deferred() {
   let resolve: () => void = () => undefined;
@@ -59,4 +59,17 @@ test('rerun keeps only the latest task queued behind the active run', async () =
 
   await active;
   assert.deepEqual(calls, ['active', 'latest']);
+});
+
+test('failureDelayMs follows the 60s doubling backoff under the base interval', () => {
+  assert.equal(failureDelayMs(0, 180_000), 180_000);
+  assert.equal(failureDelayMs(1, 180_000), 180_000);
+  assert.equal(failureDelayMs(2, 180_000), 180_000);
+  assert.equal(failureDelayMs(3, 180_000), 240_000);
+  assert.equal(failureDelayMs(4, 180_000), 480_000);
+  assert.equal(failureDelayMs(5, 180_000), 900_000);
+  assert.equal(failureDelayMs(6, 180_000), 900_000);
+  assert.equal(failureDelayMs(1, 30_000), 60_000);
+  assert.equal(failureDelayMs(2, 30_000), 120_000);
+  assert.equal(failureDelayMs(6, 30_000), 900_000);
 });

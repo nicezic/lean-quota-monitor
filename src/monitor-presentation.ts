@@ -1,6 +1,7 @@
 import { AcquisitionPathsError } from './acquisition.ts';
 import { type CustomProviderConfig, formatCustomStatus } from './custom-provider.ts';
 import { isProviderError } from './provider-error.ts';
+import { failureDelayMs } from './refresh-coordinator.ts';
 import {
   type ProviderSnapshot,
   pickPresentedWindow,
@@ -16,6 +17,10 @@ export interface ProviderState {
   error?: unknown;
   updatedAt?: Date;
   acquiredVia?: string;
+  /** When the retained snapshot last refreshed successfully. */
+  lastOkAt?: Date;
+  failures?: number;
+  nextDueAt?: Date;
 }
 
 export interface CustomProviderState {
@@ -81,6 +86,52 @@ function resetRemaining(resetAt: Date | undefined, nowMs = Date.now()): string {
 
 export function providerHasCurrentData(state: ProviderState): boolean {
   return Boolean(state.snapshot) && !state.error;
+}
+
+/** A successful refresh replaces the state and clears any failure backoff. */
+export function recordProviderSuccess(
+  snapshot: ProviderSnapshot,
+  acquiredVia: string | undefined,
+): ProviderState {
+  const updatedAt = snapshot.observedAt ?? new Date();
+  return { snapshot, acquiredVia, updatedAt, lastOkAt: updatedAt };
+}
+
+/**
+ * A failed refresh keeps the last successful snapshot (every reader checks
+ * `error` first) and schedules the next automatic attempt after a backoff.
+ */
+export function recordProviderFailure(
+  state: ProviderState,
+  error: unknown,
+  now: Date,
+  baseMs: number,
+): ProviderState {
+  const failures = (state.failures ?? 0) + 1;
+  return {
+    ...state,
+    error,
+    updatedAt: now,
+    failures,
+    nextDueAt: new Date(now.getTime() + failureDelayMs(failures, baseMs)),
+  };
+}
+
+/** The retained snapshot shown as last-known in Troubleshoot, never as current data. */
+export function lastSuccessSummary(
+  state: ProviderState,
+  primaryWindow?: WindowType,
+  warningThreshold?: number | null,
+): string | undefined {
+  if (!state.snapshot || !state.lastOkAt) return undefined;
+  const value = providerStatusText(
+    '',
+    { snapshot: state.snapshot },
+    primaryWindow,
+    warningThreshold,
+  ).trim();
+  if (!value || value === '--') return undefined;
+  return `last success ${formatDateTime(state.lastOkAt)} · ${value}`;
 }
 
 export function customHasCurrentData(state: CustomProviderState): boolean {

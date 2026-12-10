@@ -7,7 +7,12 @@ import {
 } from './built-in-provider.ts';
 import { type CustomProviderConfig, runCustomScript } from './custom-provider.ts';
 import { configuredCustomProviders, refreshIntervalSeconds } from './monitor-config.ts';
-import type { CustomProviderState, ProviderState } from './monitor-presentation.ts';
+import {
+  type CustomProviderState,
+  type ProviderState,
+  recordProviderFailure,
+  recordProviderSuccess,
+} from './monitor-presentation.ts';
 import { createMonitorUI } from './monitor-ui.ts';
 import { currentPlatform } from './platform.ts';
 import { acquireProviderPlan, type BuiltInProviderContext } from './provider-definition.ts';
@@ -44,18 +49,20 @@ export function activate(context: vscode.ExtensionContext): void {
   });
 
   function refreshBuiltIn(id: ProviderId, concurrentPolicy: ConcurrentRefreshPolicy = 'join') {
+    const baseMs = Math.max(30_000, refreshIntervalSeconds() * 1000);
+    // Automatic refreshes honor a provider's failure backoff; explicit ones ('rerun') never wait.
+    if (concurrentPolicy !== 'rerun') {
+      const nextDueAt = states[id].nextDueAt;
+      if (nextDueAt && nextDueAt.getTime() > Date.now()) return Promise.resolve();
+    }
     return refreshCoordinator.run(
       `builtin:${id}`,
       async () => {
         try {
           const { value: snapshot, acquiredVia } = await acquireProviderPlan(providerPlans[id]);
-          states[id] = {
-            snapshot,
-            acquiredVia,
-            updatedAt: snapshot.observedAt ?? new Date(),
-          };
+          states[id] = recordProviderSuccess(snapshot, acquiredVia);
         } catch (error) {
-          states[id] = { error, updatedAt: new Date() };
+          states[id] = recordProviderFailure(states[id], error, new Date(), baseMs);
         } finally {
           ui.render();
         }
@@ -96,9 +103,9 @@ export function activate(context: vscode.ExtensionContext): void {
     );
   }
 
-  async function refresh() {
+  async function refresh(force = false) {
     await Promise.all([
-      ...PROVIDERS.map(({ id }) => refreshBuiltIn(id)),
+      ...PROVIDERS.map(({ id }) => refreshBuiltIn(id, force ? 'rerun' : 'join')),
       refreshConfiguredCustoms(),
     ]);
     console.info(`[lean-quota-monitor] refresh complete: ${ui.statusText()}`);
@@ -125,7 +132,7 @@ export function activate(context: vscode.ExtensionContext): void {
       'leanQuotaMonitor.openTroubleshoot',
       () => void ui.openTroubleshoot(),
     ),
-    vscode.commands.registerCommand('leanQuotaMonitor.refresh', refresh),
+    vscode.commands.registerCommand('leanQuotaMonitor.refresh', () => refresh(true)),
     vscode.commands.registerCommand('leanQuotaMonitor.refreshProvider', async (key: string) => {
       if (isProviderId(key)) {
         await refreshBuiltIn(key, 'rerun');
@@ -160,6 +167,7 @@ export function activate(context: vscode.ExtensionContext): void {
       }
       if (event.affectsConfiguration('leanQuotaMonitor.refreshIntervalSeconds')) {
         scheduleNextRefresh();
+        for (const { id } of PROVIDERS) states[id].nextDueAt = undefined;
       }
       if (event.affectsConfiguration('leanQuotaMonitor.customProviders')) {
         void refreshConfiguredCustoms();

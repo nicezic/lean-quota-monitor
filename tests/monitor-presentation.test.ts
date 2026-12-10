@@ -4,13 +4,16 @@ import {
   type CustomProviderState,
   customDetail,
   customHasCurrentData,
+  lastSuccessSummary,
   type ProviderState,
   providerDetail,
   providerHasCurrentData,
   providerStatusText,
   quickProviderDescription,
+  recordProviderFailure,
+  recordProviderSuccess,
 } from '../src/monitor-presentation.ts';
-import { pickPresentedWindow } from '../src/types.ts';
+import { pickPresentedWindow, type QuotaSnapshot } from '../src/types.ts';
 
 test('quota presentation formats status text, detail, and respects preemption and thresholds', () => {
   const now = Date.parse('2026-08-19T00:00:00Z');
@@ -195,4 +198,40 @@ test('errors hide stale provider and custom data', () => {
   assert.equal(providerStatusText('OR', providerState), 'OR --');
   assert.equal(customHasCurrentData(customState), false);
   assert.doesNotMatch(customDetail('Balance', customState).block, /\$20/);
+});
+
+test('failure retains the last successful snapshot for Troubleshoot with backoff state', () => {
+  const okAt = new Date('2026-08-19T01:00:00Z');
+  const snapshot: QuotaSnapshot = {
+    kind: 'quota',
+    providerId: 'openai',
+    observedAt: okAt,
+    presentedWindow: '1week',
+    windows: [{ type: '1week', usedPercent: 40, remainingPercent: 60 }],
+  };
+  const success = recordProviderSuccess(snapshot, 'codex-direct-api');
+  assert.equal(providerHasCurrentData(success), true);
+  assert.equal(success.lastOkAt, okAt);
+  assert.equal(success.failures, undefined);
+
+  const failedAt = new Date(okAt.getTime() + 180_000);
+  const failed = recordProviderFailure(success, new Error('HTTP 500'), failedAt, 180_000);
+  assert.equal(failed.snapshot, snapshot);
+  assert.equal(failed.lastOkAt, okAt);
+  assert.equal(providerHasCurrentData(failed), false);
+  assert.equal(providerStatusText('GPT', failed), 'GPT --');
+  assert.equal(failed.failures, 1);
+  assert.equal(failed.nextDueAt?.getTime(), failedAt.getTime() + 180_000);
+  assert.match(lastSuccessSummary(failed) ?? '', /last success .*60% 1w/);
+
+  const failedAgainAt = new Date(failedAt.getTime() + 180_000);
+  const failedAgain = recordProviderFailure(failed, new Error('HTTP 500'), failedAgainAt, 180_000);
+  assert.equal(failedAgain.failures, 2);
+  assert.equal(failedAgain.nextDueAt?.getTime(), failedAgainAt.getTime() + 180_000);
+
+  const recovered = recordProviderSuccess(snapshot, 'codex-direct-api');
+  assert.equal(recovered.error, undefined);
+  assert.equal(recovered.failures, undefined);
+  assert.equal(recovered.nextDueAt, undefined);
+  assert.equal(providerHasCurrentData(recovered), true);
 });

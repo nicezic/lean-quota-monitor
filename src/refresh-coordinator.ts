@@ -1,5 +1,17 @@
 export type ConcurrentRefreshPolicy = 'join' | 'rerun';
 
+export const BACKOFF_FIRST_MS = 60_000;
+export const BACKOFF_MAX_MS = 15 * 60_000;
+
+/**
+ * Delay after the n-th consecutive failure: starts at 60 seconds, doubles each
+ * failure up to 15 minutes, and never below the base refresh interval.
+ */
+export function failureDelayMs(failures: number, baseMs: number): number {
+  if (failures <= 0) return baseMs;
+  return Math.max(baseMs, Math.min(BACKOFF_MAX_MS, BACKOFF_FIRST_MS * 2 ** (failures - 1)));
+}
+
 export class RefreshCoordinator {
   readonly #running = new Map<string, Promise<void>>();
   readonly #rerunTasks = new Map<string, () => Promise<void>>();

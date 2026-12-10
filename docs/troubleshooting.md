@@ -219,7 +219,7 @@ Without `--console-site` the CLI reuses the saved site (flag → saved config �
 
 ### Claude: disappears from the Status Bar and comes back
 
-Troubleshoot shows `HTTP 429`: the Claude usage endpoint rate-limits frequent polling ([anthropics/claude-code#30930](https://github.com/anthropics/claude-code/issues/30930); users report recovery after 3–5 minutes). A failed refresh hides Claude until the next success (ADR 0001). Keep `leanQuotaMonitor.refreshIntervalSeconds` at the default `180` or higher; `30` triggers it.
+Troubleshoot shows `HTTP 429`: the Claude usage endpoint rate-limits frequent polling ([anthropics/claude-code#30930](https://github.com/anthropics/claude-code/issues/30930); users report recovery after 3–5 minutes). A failed refresh hides Claude from the Status Bar and Hover until the next success (ADR 0001); Troubleshoot shows the last successful value. Consecutive failures delay automatic refreshes with a backoff starting at 60 seconds and doubling up to 15 minutes (never below the refresh interval), so a rate limit clears without manual action. Refresh retries immediately. Keep `leanQuotaMonitor.refreshIntervalSeconds` at the default `180` or higher; `30` triggers it.
 
 ## Security boundary
 

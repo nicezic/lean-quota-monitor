@@ -35,6 +35,7 @@ import {
   displayError,
   errorMessage,
   formatDateTime,
+  lastSuccessSummary,
   type ProviderState,
   providerDetail,
   providerErrorSummary,
@@ -1095,12 +1096,17 @@ export function createMonitorUI(deps: MonitorUIDeps) {
         const state = states[id];
         if (!state.error) continue;
         const methods = troubleshootMethods(id);
+        const lastSuccess = lastSuccessSummary(
+          state,
+          providerPrimaryWindow(id),
+          lowQuotaWarningThreshold(),
+        );
         missing.push({
           label: configuredProviderName(id, providerName),
           description:
-            methods.length > 1
+            (methods.length > 1
               ? providerErrorSummary(state.error)
-              : `Error: ${displayError(state.error)}`,
+              : `Error: ${displayError(state.error)}`) + (lastSuccess ? ` · ${lastSuccess}` : ''),
           detail: `Select to inspect ${methods.length === 1 ? 'this method' : 'each method'} and its current error`,
           action: 'provider',
           providerId: id,
@@ -1261,7 +1267,7 @@ export function createMonitorUI(deps: MonitorUIDeps) {
     qp.onDidTriggerItemButton(async (event) => {
       const selected = event.item;
       if (selected.action === 'builtin' && selected.providerId) {
-        await refreshBuiltIn(selected.providerId);
+        await refreshBuiltIn(selected.providerId, 'rerun');
       } else if (selected.action === 'custom' && selected.customName) {
         const custom = configuredCustomProviders()[selected.customName];
         if (custom) await refreshCustom(selected.customName, custom);
