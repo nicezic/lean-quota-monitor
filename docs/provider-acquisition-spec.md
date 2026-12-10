@@ -385,6 +385,65 @@ The 5-hour and weekly windows are independent. A response containing only one va
 
 ---
 
+## MiniMax CN Token Plan
+
+Implementation: `src/providers/minimax.ts` (CN section) and MiniMax CN credential handling in `src/monitor-ui.ts`. The CN plan is a separate Built-in Provider with its own API Key, setting keys, and Status Bar name (`M4CN`); the international MiniMax provider above is unchanged.
+
+### Credential authority
+
+MiniMax CN uses a **CN Token Plan API Key** stored in VS Code `SecretStorage`. CN and international keys are issued separately and are not interchangeable.
+
+### Quota request
+
+```text
+GET https://api.minimaxi.com/v1/token_plan/remains
+Authorization: Bearer <CN Token Plan API Key>
+```
+
+HTTP timeout: 15 seconds.
+
+### Parse / normalize
+
+Source collection:
+
+```text
+model_remains[]
+```
+
+Per model:
+
+```text
+current_interval_total_count
+current_interval_usage_count
+current_weekly_total_count
+current_weekly_usage_count
+remains_time
+weekly_remains_time
+current_interval_remaining_percent
+current_weekly_remaining_percent
+```
+
+CN count semantics differ from the international plan: the CN usage count is what has been **used**, so remaining is `total − used` and `remainingPercent` is rounded to a whole percent. Resets are millisecond offsets from the response time (`remains_time` / `weekly_remains_time`), converted to an absolute `resetAt`.
+
+Canonical model selection follows the CN response shape: the `MiniMax-M*` wildcard row when it reports quota, otherwise the coding model with the least remaining percent across its windows. Models that are not `MiniMax-M*` coding models or the `general` bucket are ignored.
+
+Normalization:
+
+```text
+total > 0 and usage count present
+  → remainingPercent = round((total − used) / total × 100), clamped to 0..100
+
+no usable counts on the `general` bucket
+  → remainingPercent from current_*_remaining_percent (0..100)
+
+percent on per-model rows without counts
+  → not used (CN plans report counts there); the window is omitted
+```
+
+A non-zero MiniMax `base_resp.status_code` is an API error. A response with no usable CN quota window raises `SCHEMA_CHANGED`.
+
+---
+
 ## Kimi Code
 
 Implementation: `src/providers/kimi.ts` and Kimi credential handling in `src/monitor-ui.ts`.

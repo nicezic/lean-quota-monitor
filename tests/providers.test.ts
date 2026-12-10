@@ -17,7 +17,7 @@ import {
 } from '../src/providers/devin.ts';
 import { parseAgyQuota } from '../src/providers/gemini.ts';
 import { parseKimiQuota } from '../src/providers/kimi.ts';
-import { parseMiniMaxQuota } from '../src/providers/minimax.ts';
+import { parseMiniMaxChinaQuota, parseMiniMaxQuota } from '../src/providers/minimax.ts';
 import { parseOllamaCloudBalance } from '../src/providers/ollama.ts';
 import { parseCodexAppServerRateLimits, parseCodexDirectQuota } from '../src/providers/openai.ts';
 import { parseOpenCodeGoUsage } from '../src/providers/opencode.ts';
@@ -70,6 +70,134 @@ test('MiniMax parses model remains and rejects empty quota', () => {
 
   assert.throws(
     () => parseMiniMaxQuota({ base_resp: { status_code: 0 }, model_remains: [{}] }),
+    (e) => (e as { code?: string }).code === 'SCHEMA_CHANGED',
+  );
+});
+
+test('MiniMax CN reads used counts against the total and offsets resets from now', () => {
+  const before = Date.now();
+  const snapshot = parseMiniMaxChinaQuota({
+    base_resp: { status_code: 0, status_msg: 'success' },
+    model_remains: [
+      {
+        model_name: 'MiniMax-M*',
+        current_interval_total_count: 1500,
+        current_interval_usage_count: 1200,
+        remains_time: 3_600_000,
+        current_weekly_total_count: 15_000,
+        current_weekly_usage_count: 3000,
+        weekly_remains_time: 86_400_000,
+      },
+    ],
+  });
+  const after = Date.now();
+  assert.equal(snapshot.providerId, 'minimaxCn');
+  assert.deepEqual(
+    snapshot.windows.map((x) => [x.type, x.remainingPercent, x.usedPercent]),
+    [
+      ['1week', 80, 20],
+      ['5hour', 20, 80],
+    ],
+  );
+  const fiveHour = snapshot.windows.find((x) => x.type === '5hour');
+  assert.ok(fiveHour?.resetAt);
+  assert.ok(fiveHour.resetAt.getTime() >= before + 3_600_000);
+  assert.ok(fiveHour.resetAt.getTime() <= after + 3_600_000);
+});
+
+test('MiniMax CN reads percent-only rows on the general bucket', () => {
+  const snapshot = parseMiniMaxChinaQuota({
+    base_resp: { status_code: 0 },
+    model_remains: [
+      {
+        model_name: 'general',
+        remains_time: 3_600_000,
+        weekly_remains_time: 86_400_000,
+        current_interval_remaining_percent: 86,
+        current_weekly_remaining_percent: 90,
+      },
+    ],
+  });
+  assert.deepEqual(
+    snapshot.windows.map((x) => [x.type, x.remainingPercent]),
+    [
+      ['1week', 90],
+      ['5hour', 86],
+    ],
+  );
+});
+
+test('MiniMax CN ignores percent beside zero counts on per-model rows', () => {
+  assert.throws(
+    () =>
+      parseMiniMaxChinaQuota({
+        base_resp: { status_code: 0 },
+        model_remains: [
+          {
+            model_name: 'MiniMax-M*',
+            remains_time: 3_600_000,
+            current_interval_total_count: 0,
+            current_interval_usage_count: 0,
+            current_interval_remaining_percent: 70,
+          },
+        ],
+      }),
+    (e) => (e as { code?: string }).code === 'SCHEMA_CHANGED',
+  );
+});
+
+test('MiniMax CN prefers the wildcard row and ignores non-coding models', () => {
+  const snapshot = parseMiniMaxChinaQuota({
+    base_resp: { status_code: 0 },
+    model_remains: [
+      {
+        model_name: 'MiniMax-M2.7',
+        remains_time: 3_600_000,
+        current_interval_total_count: 100,
+        current_interval_usage_count: 2,
+      },
+      {
+        model_name: 'video',
+        remains_time: 3_600_000,
+        current_interval_total_count: 100,
+        current_interval_usage_count: 99,
+      },
+      {
+        model_name: 'MiniMax-M*',
+        remains_time: 3_600_000,
+        current_interval_total_count: 100,
+        current_interval_usage_count: 90,
+      },
+    ],
+  });
+  assert.deepEqual(
+    snapshot.windows.map((x) => [x.type, x.remainingPercent]),
+    [['5hour', 10]],
+  );
+});
+
+test('MiniMax CN rejects API errors and responses with no coding quota', () => {
+  assert.throws(
+    () =>
+      parseMiniMaxChinaQuota({
+        base_resp: { status_code: 2049, status_msg: 'Invalid API key' },
+        model_remains: [],
+      }),
+    /Invalid API key/,
+  );
+  assert.throws(
+    () =>
+      parseMiniMaxChinaQuota({
+        base_resp: { status_code: 0 },
+        model_remains: [
+          {
+            model_name: 'video',
+            remains_time: 3_600_000,
+            current_interval_total_count: 100,
+            current_interval_usage_count: 1,
+          },
+        ],
+      }),
     (e) => (e as { code?: string }).code === 'SCHEMA_CHANGED',
   );
 });

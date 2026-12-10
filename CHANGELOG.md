@@ -10,6 +10,7 @@
 - Refresh All now also reruns custom providers instead of joining an in-flight custom refresh.
 - Use the official Provider Names `Alibaba Token Plan` and `Alibaba Coding Plan`. Setting keys and status bar names (`QWEN` / `QWC`) are unchanged.
 - Add Ollama Cloud provider with API Key setup in VS Code SecretStorage (or `OLLAMA_API_KEY`): credit plans show the monthly included-credit window, legacy plans show the 5-hour session and weekly windows, and a purchased balance shows as credit when no included window is usable.
+- Add MiniMax CN Token Plan provider with a separate CN API Key in VS Code SecretStorage. CN counts report usage against the total, and resets are offsets from the response time.
 
 ## 0.1.9 - 2026-12-09
 
