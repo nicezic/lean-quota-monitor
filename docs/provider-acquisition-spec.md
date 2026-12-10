@@ -20,8 +20,8 @@ Built-in providers:
 - DeepSeek
 - Devin
 - GitHub Copilot
-- Alibaba Qwen Token Plan
-- Alibaba Qwen Coding Plan
+- Alibaba Token Plan
+- Alibaba Coding Plan
 
 Custom Providers are intentionally outside this contract. They are opaque executable status sources and own their own credentials; see [`adr/0001-live-status-and-native-management.md`](adr/0001-live-status-and-native-management.md).
 
@@ -49,7 +49,7 @@ ProviderSnapshot
 
 `QuotaSnapshot` represents reset-window subscription limits. Supported window types are strictly enumerated as `WindowType` (`'5hour' | '1day' | '1week' | '1month'`). The status bar presentation target is designated by `presentedWindow`, determined via preemption rules (`remainingPercent` at or below the configured Low Quota Warning Threshold elevates an urgent shorter window; otherwise provider primary window, overridable per provider via `*PrimaryWindow` settings). `CreditSnapshot` represents monetary credit state; Remaining Credit is the primary product-facing credit metric. Credit is not converted into a percentage or reset window.
 
-Implementation contract: `src/types.ts`. Codex, Claude, Gemini, MiniMax, Kimi, Z.AI, OpenCode Go, Devin, GitHub Copilot, Alibaba Qwen Token Plan, and Alibaba Qwen Coding Plan return `QuotaSnapshot`; OpenRouter, Vercel AI Gateway, and DeepSeek return `CreditSnapshot`. `totalCredits` is optional when the API does not report a real credit total; it must not be fabricated from balance plus lifetime usage.
+Implementation contract: `src/types.ts`. Codex, Claude, Gemini, MiniMax, Kimi, Z.AI, OpenCode Go, Devin, GitHub Copilot, Alibaba Token Plan, and Alibaba Coding Plan return `QuotaSnapshot`; OpenRouter, Vercel AI Gateway, and DeepSeek return `CreditSnapshot`. `totalCredits` is optional when the API does not report a real credit total; it must not be fabricated from balance plus lifetime usage.
 
 A number must actually be present in the response. A missing value is never treated as zero:
 
@@ -805,7 +805,7 @@ Normalization:
 
 ---
 
-## Alibaba Qwen Token Plan
+## Alibaba Token Plan
 
 Implementation: `src/providers/qwen.ts`
 
@@ -886,7 +886,7 @@ Current references:
 
 ---
 
-## Alibaba Qwen Coding Plan
+## Alibaba Coding Plan
 
 Implementation: `src/providers/qwen.ts`
 

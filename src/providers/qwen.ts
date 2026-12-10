@@ -79,7 +79,7 @@ export function parseQwenTokenPlanQuota(body: Record<string, unknown>): QuotaSna
   // hasQuotaData=false also covers "may be unlimited" responses, so it is not a
   // subscription signal; no valid window fails closed like the other quota providers.
   if (windows.length === 0) {
-    throw new ProviderError('SCHEMA_CHANGED', 'No supported Alibaba Qwen Token Plan quota windows');
+    throw new ProviderError('SCHEMA_CHANGED', 'No supported Alibaba Token Plan quota windows');
   }
   const presentedWindow = pickPresentedWindow(windows, '1month');
   return { kind: 'quota', providerId: 'qwen', presentedWindow, windows };
@@ -94,7 +94,7 @@ const CODING_PLAN_WINDOWS: readonly (readonly [string, WindowType])[] = [
 export function parseQwenCodingPlanQuota(body: Record<string, unknown>): QuotaSnapshot {
   // CLI contract: an empty object means no VALID Coding Plan instance was found.
   if (Object.keys(body).length === 0) {
-    throw new ProviderError('PLAN_REQUIRED', 'No active Alibaba Qwen Coding Plan subscription');
+    throw new ProviderError('PLAN_REQUIRED', 'No active Alibaba Coding Plan subscription');
   }
   const windows: QuotaWindow[] = [];
   for (const [key, type] of CODING_PLAN_WINDOWS) {
@@ -105,10 +105,7 @@ export function parseQwenCodingPlanQuota(body: Record<string, unknown>): QuotaSn
     if (window) windows.push(window);
   }
   if (windows.length === 0) {
-    throw new ProviderError(
-      'SCHEMA_CHANGED',
-      'No supported Alibaba Qwen Coding Plan quota windows',
-    );
+    throw new ProviderError('SCHEMA_CHANGED', 'No supported Alibaba Coding Plan quota windows');
   }
   const presentedWindow = pickPresentedWindow(windows, '1month');
   return { kind: 'quota', providerId: 'qwenCoding', presentedWindow, windows };
@@ -137,7 +134,7 @@ const BAILIAN_OAUTH_SETUP = [
 export const qwenProvider: BuiltInProviderDefinition = {
   id: 'qwen',
   statusBarName: 'QWEN',
-  providerName: 'Alibaba Qwen Token Plan',
+  providerName: 'Alibaba Token Plan',
   snapshotPlan() {
     return {
       kind: 'available',
@@ -160,7 +157,7 @@ export const qwenProvider: BuiltInProviderDefinition = {
 export const qwenCodingProvider: BuiltInProviderDefinition = {
   id: 'qwenCoding',
   statusBarName: 'QWC',
-  providerName: 'Alibaba Qwen Coding Plan',
+  providerName: 'Alibaba Coding Plan',
   snapshotPlan() {
     return {
       kind: 'available',
