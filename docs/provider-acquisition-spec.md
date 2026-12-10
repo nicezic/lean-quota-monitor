@@ -448,16 +448,26 @@ A non-zero MiniMax `base_resp.status_code` is an API error. A response with no u
 
 Implementation: `src/providers/kimi.ts` and Kimi credential handling in `src/monitor-ui.ts`.
 
+Kimi Code has two regional providers with separate API Keys and endpoints. Both share one parser.
+
+```text
+Kimi Code (CN)  id `kimi`       GET https://api.kimi.com/coding/v1/usages
+Kimi Code       id `kimiGlobal` GET https://api.kimi.ai/coding/v1/usages
+```
+
+The pre-existing `kimi` provider pointed at `api.kimi.com` from the start, so it is the CN provider: its provider id, SecretStorage key, and setting keys are unchanged, and only the display names gained the `(CN)` label (Status Bar name `KIMICN`, following the MiniMax CN `M4CN` convention). The legacy `kimi` id belongs to CN in opencode-quota's regional split (commits `185c915c` and `e738f292`, 2026-09-23/24, "fix(kimi): support regional code plans", issue #284 / PR #285), where Global uses `api.kimi.ai` and CN uses `api.kimi.com` with isolated credentials. CN and global keys are not interchangeable.
+
 ### Credential authority
 
-Kimi uses a **Kimi Code API Key** stored in VS Code `SecretStorage`.
+Each regional provider uses its own **Kimi Code API Key** stored in VS Code `SecretStorage`.
 
 Kimi Code CLI OAuth credentials are intentionally not configured as an Acquisition Path. The first-party CLI stores managed OAuth credentials under `$KIMI_CODE_HOME/credentials/`, but third-party reuse of the managed OAuth/device flow is not treated as a stable supported contract here. Browser cookies are also not used.
 
 ### Quota request
 
 ```text
-GET https://api.kimi.com/coding/v1/usages
+GET https://api.kimi.com/coding/v1/usages   (CN)
+GET https://api.kimi.ai/coding/v1/usages    (Global)
 Authorization: Bearer <Kimi Code API Key>
 ```
 
@@ -467,27 +477,36 @@ Kimi's official membership documentation defines a shared weekly Kimi Code quota
 
 ### Parse / normalize
 
+The response may wrap its fields in `data`; both shapes are accepted.
+
 Weekly source:
 
 ```text
 usage.limit
 usage.used
 usage.remaining
-usage.resetTime
+usage.resetTime (also reset_at / resetAt / reset_time, or reset_in seconds)
   → 1week
 ```
 
-5-hour source:
+Limit windows come from `limits[]`, selected by window duration rather than array position:
 
 ```text
-limits[]
-  → window.duration == 300
-  → window.timeUnit == TIME_UNIT_MINUTE
-  → detail.limit / used / remaining / resetTime
-  → 5hour
+window.duration × window.timeUnit, in seconds
+  → 18000 (5h) 5hour · 86400 (1d) 1day · 604800 (1w) 1week · 2592000 (30d) 1month
+  → detail.limit / used / remaining / reset
 ```
 
-The parser selects the 5-hour entry by duration rather than array position. Numeric strings are converted to numbers. `usedPercent` is computed from `used / limit`; when `used` is absent but `remaining` is valid, it is derived from `(limit - remaining) / limit`. Percentages are clamped to `0..100`. Invalid reset timestamps are omitted. A response with no valid weekly or 5-hour window is an error.
+Ratio pools in `usages` fill windows the limits array does not already report (deduplicated by window type):
+
+```text
+usages.limit_5h.used_ratio          → 5hour, remainingPercent = clamp(100 − ratio × 100)
+usages.limit_month_total.used_ratio → 1month, remainingPercent = clamp(100 − ratio × 100)
+```
+
+`usages.limit_month_code` is a breakdown of the monthly total, not a separate window, and is not mapped.
+
+Numeric strings are converted to numbers. `usedPercent` is computed from `used / limit`; when `used` is absent but `remaining` is valid, it is derived from `(limit - remaining) / limit`. Percentages are clamped to `0..100`. Invalid reset timestamps are omitted. A response with no valid window is an error.
 
 Current references:
 
@@ -495,6 +514,7 @@ Current references:
 - https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/configuration/data-locations.md
 - https://github.com/steipete/CodexBar/blob/main/docs/kimi.md
 - https://github.com/MoonshotAI/kimi-code/issues/1795
+- opencode-quota commits `185c915c` / `e738f292` (regional Global/CN split, issue #284, PR #285)
 
 ---
 

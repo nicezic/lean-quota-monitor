@@ -14,7 +14,8 @@ export type ProviderId =
   | 'qwen'
   | 'qwenCoding'
   | 'ollamaCloud'
-  | 'minimaxCn';
+  | 'minimaxCn'
+  | 'kimiGlobal';
 
 export const WINDOW_TYPES = {
   '5hour': { short: '5h' },

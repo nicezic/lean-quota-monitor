@@ -16,7 +16,7 @@ import {
   parseDevinUserStatus,
 } from '../src/providers/devin.ts';
 import { parseAgyQuota } from '../src/providers/gemini.ts';
-import { parseKimiQuota } from '../src/providers/kimi.ts';
+import { fetchKimiGlobalQuota, fetchKimiQuota, parseKimiQuota } from '../src/providers/kimi.ts';
 import { parseMiniMaxChinaQuota, parseMiniMaxQuota } from '../src/providers/minimax.ts';
 import { parseOllamaCloudBalance } from '../src/providers/ollama.ts';
 import { parseCodexAppServerRateLimits, parseCodexDirectQuota } from '../src/providers/openai.ts';
@@ -225,6 +225,82 @@ test('Kimi parses weekly and 5h quota and rejects invalid windows', () => {
     () => parseKimiQuota({ usage: { limit: '0', used: '0' }, limits: [] }),
     (e) => (e as { code?: string }).code === 'SCHEMA_CHANGED',
   );
+});
+
+test('Kimi CN parses the opencode usage reply including monthly ratio windows', () => {
+  const snapshot = parseKimiQuota({
+    usage: { limit: '100', used: '45', remaining: '55', resetTime: '2026-10-16T15:36:21.718434Z' },
+    limits: [
+      {
+        window: { duration: 300, timeUnit: 'TIME_UNIT_MINUTE' },
+        detail: { limit: '100', used: '22', remaining: '78', resetTime: '2026-10-10T16:36:21Z' },
+      },
+    ],
+    usages: {
+      limit_5h: { used_ratio: 0.22, reset_time: '2026-10-10T16:36:21Z' },
+      limit_month_total: { used_ratio: 0.15, reset_time: '2026-11-01T00:00:00Z' },
+      limit_month_code: { used_ratio: 0.05, reset_time: '2026-11-01T00:00:00Z' },
+    },
+  });
+  assert.equal(snapshot.providerId, 'kimi');
+  assert.deepEqual(
+    snapshot.windows.map((x) => [x.type, x.remainingPercent]),
+    [
+      ['1month', 85],
+      ['1week', 55],
+      ['5hour', 78],
+    ],
+  );
+});
+
+test('Kimi global parses the same reply shape and accepts a data wrapper', () => {
+  const reply = {
+    usage: { limit: '100', used: '45', remaining: '55', resetTime: '2026-10-16T15:36:21.718434Z' },
+    limits: [
+      {
+        window: { duration: 300, timeUnit: 'TIME_UNIT_MINUTE' },
+        detail: { limit: '100', used: '22', remaining: '78', resetTime: '2026-10-10T16:36:21Z' },
+      },
+    ],
+    usages: {
+      limit_month_total: { used_ratio: 0.15, reset_time: '2026-11-01T00:00:00Z' },
+    },
+  };
+  for (const body of [reply, { data: reply }]) {
+    const snapshot = parseKimiQuota(body, 'kimiGlobal');
+    assert.equal(snapshot.providerId, 'kimiGlobal');
+    assert.deepEqual(
+      snapshot.windows.map((x) => [x.type, x.remainingPercent]),
+      [
+        ['1month', 85],
+        ['1week', 55],
+        ['5hour', 78],
+      ],
+    );
+  }
+});
+
+test('Kimi CN and global fetchers call their regional usages endpoints', async () => {
+  const prevFetch = globalThis.fetch;
+  const urls: string[] = [];
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    urls.push(String(url));
+    return new Response(JSON.stringify({ usage: { limit: 100, used: 1 } }), {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+  try {
+    const cn = await fetchKimiQuota('cn-key');
+    const global = await fetchKimiGlobalQuota('global-key');
+    assert.equal(cn.providerId, 'kimi');
+    assert.equal(global.providerId, 'kimiGlobal');
+    assert.deepEqual(urls, [
+      'https://api.kimi.com/coding/v1/usages',
+      'https://api.kimi.ai/coding/v1/usages',
+    ]);
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
 });
 
 test('Codex parses app-server and direct quotas, rejecting non-positive duration', () => {

@@ -4,7 +4,7 @@ import { copilotProvider } from './providers/copilot.ts';
 import { deepSeekProvider } from './providers/deepseek.ts';
 import { devinProvider } from './providers/devin.ts';
 import { geminiProvider } from './providers/gemini.ts';
-import { kimiProvider } from './providers/kimi.ts';
+import { kimiGlobalProvider, kimiProvider } from './providers/kimi.ts';
 import { miniMaxCnProvider, miniMaxProvider } from './providers/minimax.ts';
 import { ollamaCloudProvider } from './providers/ollama.ts';
 import { openAIProvider } from './providers/openai.ts';
@@ -32,6 +32,7 @@ export const BUILT_IN_PROVIDERS: readonly BuiltInProviderDefinition[] = [
   qwenCodingProvider,
   ollamaCloudProvider,
   miniMaxCnProvider,
+  kimiGlobalProvider,
 ];
 
 const BY_ID = new Map(BUILT_IN_PROVIDERS.map((provider) => [provider.id, provider]));

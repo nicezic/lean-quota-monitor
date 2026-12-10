@@ -1,7 +1,7 @@
 {
   "name": "lean-quota-monitor",
   "displayName": "Lean Quota Monitor",
-  "description": "Monitor AI usage limits, quotas, reset times, and credits in the VS Code status bar — Codex, Claude Code, GitHub Copilot, Gemini/Antigravity, MiniMax, MiniMax CN, Kimi, GLM, OpenRouter, Vercel AI Gateway, OpenCode Go, DeepSeek, Devin, Ollama Cloud, and Alibaba Token Plan / Coding Plan.",
+  "description": "Monitor AI usage limits, quotas, reset times, and credits in the VS Code status bar — Codex, Claude Code, GitHub Copilot, Gemini/Antigravity, MiniMax, MiniMax CN, Kimi CN, Kimi Code, GLM, OpenRouter, Vercel AI Gateway, OpenCode Go, DeepSeek, Devin, Ollama Cloud, and Alibaba Token Plan / Coding Plan.",
   "icon": "images/icon.png",
   "version": "0.1.9",
   "publisher": "nicezic",
@@ -49,6 +49,7 @@
     "minimax",
     "minimax cn",
     "kimi code",
+    "kimi global",
     "glm",
     "openrouter",
     "opencode",
@@ -140,7 +141,8 @@
               "qwen",
               "qwenCoding",
               "ollamaCloud",
-              "minimaxCn"
+              "minimaxCn",
+              "kimiGlobal"
             ],
             "items": {
               "type": "string"
@@ -292,19 +294,19 @@
         }
       },
       {
-        "title": "Lean Quota Monitor: Kimi",
+        "title": "Lean Quota Monitor: Kimi CN",
         "order": 60,
         "properties": {
           "leanQuotaMonitor.kimiProviderName": {
             "type": "string",
-            "default": "Kimi",
-            "description": "Display name shown in hover details for Kimi Code quota (default: Kimi).",
+            "default": "Kimi Code (CN)",
+            "description": "Display name shown in hover details for Kimi Code (CN) quota (default: Kimi Code (CN)).",
             "order": 10
           },
           "leanQuotaMonitor.kimiStatusBarName": {
             "type": "string",
-            "default": "KIMI",
-            "description": "Status bar name for Kimi Code quota (default: KIMI).",
+            "default": "KIMICN",
+            "description": "Status bar name for Kimi Code (CN) quota (default: KIMICN).",
             "order": 20
           },
           "leanQuotaMonitor.kimiVisible": {
@@ -318,10 +320,11 @@
             "enum": [
               "auto",
               "5hour",
-              "1week"
+              "1week",
+              "1month"
             ],
             "default": "auto",
-            "description": "Default Quota Window On Status Bar for Kimi Code. 'auto' uses the provider default (longest duration: 1week); a shorter window at or below the Low Quota Warning Threshold preempts with ⚠️.",
+            "description": "Default Quota Window On Status Bar for Kimi Code (CN). 'auto' uses the provider default (1week); a shorter window at or below the Low Quota Warning Threshold preempts with ⚠️.",
             "order": 40
           }
         }
@@ -675,6 +678,42 @@
             ],
             "default": "auto",
             "description": "Default Quota Window On Status Bar for MiniMax CN. 'auto' uses the provider default (longest duration: 1week); a shorter window at or below the Low Quota Warning Threshold preempts with ⚠️.",
+            "order": 40
+          }
+        }
+      },
+      {
+        "title": "Lean Quota Monitor: Kimi Code",
+        "order": 95,
+        "properties": {
+          "leanQuotaMonitor.kimiGlobalProviderName": {
+            "type": "string",
+            "default": "Kimi Code",
+            "description": "Display name shown in hover details for Kimi Code quota (default: Kimi Code).",
+            "order": 10
+          },
+          "leanQuotaMonitor.kimiGlobalStatusBarName": {
+            "type": "string",
+            "default": "KIMI",
+            "description": "Status bar name for Kimi Code quota (default: KIMI).",
+            "order": 20
+          },
+          "leanQuotaMonitor.kimiGlobalVisible": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show Kimi Code quota in the Status Bar. Hover details remain visible.",
+            "order": 30
+          },
+          "leanQuotaMonitor.kimiGlobalPrimaryWindow": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "5hour",
+              "1week",
+              "1month"
+            ],
+            "default": "auto",
+            "description": "Default Quota Window On Status Bar for Kimi Code. 'auto' uses the provider default (1week); a shorter window at or below the Low Quota Warning Threshold preempts with ⚠️.",
             "order": 40
           }
         }
