@@ -280,6 +280,25 @@ test('Kimi global parses the same reply shape and accepts a data wrapper', () =>
   }
 });
 
+test('Kimi presented window is 1month when present and falls back to 1week', () => {
+  const withMonthly = parseKimiQuota({
+    usage: { limit: '100', used: '45' },
+    usages: { limit_month_total: { used_ratio: 0.15 } },
+  });
+  assert.equal(withMonthly.presentedWindow, '1month');
+
+  const withoutMonthly = parseKimiQuota({
+    usage: { limit: '100', used: '45' },
+    limits: [
+      {
+        window: { duration: 300, timeUnit: 'TIME_UNIT_MINUTE' },
+        detail: { limit: '100', used: '22' },
+      },
+    ],
+  });
+  assert.equal(withoutMonthly.presentedWindow, '1week');
+});
+
 test('Kimi CN and global fetchers call their regional usages endpoints', async () => {
   const prevFetch = globalThis.fetch;
   const urls: string[] = [];

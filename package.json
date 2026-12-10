@@ -320,11 +320,12 @@
             "enum": [
               "auto",
               "5hour",
+              "1day",
               "1week",
               "1month"
             ],
             "default": "auto",
-            "description": "Default Quota Window On Status Bar for Kimi Code (CN). 'auto' uses the provider default (1week); a shorter window at or below the Low Quota Warning Threshold preempts with ⚠️.",
+            "description": "Default Quota Window On Status Bar for Kimi Code (CN). 'auto' uses the provider default (longest duration: 1month); a shorter window at or below the Low Quota Warning Threshold preempts with ⚠️.",
             "order": 40
           }
         }
@@ -709,11 +710,12 @@
             "enum": [
               "auto",
               "5hour",
+              "1day",
               "1week",
               "1month"
             ],
             "default": "auto",
-            "description": "Default Quota Window On Status Bar for Kimi Code. 'auto' uses the provider default (1week); a shorter window at or below the Low Quota Warning Threshold preempts with ⚠️.",
+            "description": "Default Quota Window On Status Bar for Kimi Code. 'auto' uses the provider default (longest duration: 1month); a shorter window at or below the Low Quota Warning Threshold preempts with ⚠️.",
             "order": 40
           }
         }

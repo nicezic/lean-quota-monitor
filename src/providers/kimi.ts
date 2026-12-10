@@ -161,7 +161,7 @@ export function parseKimiQuota(
     throw new ProviderError('SCHEMA_CHANGED', 'Unsupported Kimi quota response');
   }
 
-  const presentedWindow = pickPresentedWindow(windows, '1week');
+  const presentedWindow = pickPresentedWindow(windows, '1month');
   return { kind: 'quota', providerId, presentedWindow, windows };
 }
 
