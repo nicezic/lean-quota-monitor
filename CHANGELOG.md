@@ -5,6 +5,8 @@
 - A failed built-in refresh keeps the last successful value visible in Troubleshoot; the Status Bar and Hover still hide the provider until the next success.
 - Consecutive built-in refresh failures now add an automatic backoff (starting at 60 seconds, doubling up to 15 minutes, never below the refresh interval). Manual Refresh retries right away instead of waiting for backoff.
 - Claude checks now share attempt and backoff state across VS Code windows and honor `Retry-After` on HTTP 429, so multiple windows share one polling rate instead of multiplying it.
+- Refresh intervals under 180 seconds now warn that providers may temporarily limit frequent checks.
+- The minimum refresh interval is now 60 seconds; lower stored values are treated as 60 seconds.
 - Rename the default Provider Names to `Alibaba Qwen Token Plan` and `Alibaba Qwen Coding Plan` so they match the `QWEN` / `QWC` status bar names. Setting keys and status bar names are unchanged.
 
 ## 0.1.9 - 2026-12-09

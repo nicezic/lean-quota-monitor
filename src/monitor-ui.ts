@@ -844,17 +844,17 @@ export function createMonitorUI(deps: MonitorUIDeps) {
   };
 
   async function openRefreshIntervalPicker(): Promise<void> {
-    const presets = [30, 60, 120, 180, 300, 600, 1800, 3600];
+    const presets = [60, 120, 180, 300, 600, 1800, 3600];
     const validSeconds = (input: string): number | undefined => {
       const parsed = Number(input);
-      return Number.isInteger(parsed) && parsed >= 30 ? parsed : undefined;
+      return Number.isInteger(parsed) && parsed >= 60 ? parsed : undefined;
     };
     const current = refreshIntervalSeconds();
     const items: (vscode.QuickPickItem & { seconds?: number; custom?: boolean })[] = [
       { label: '⬅️ Back', alwaysShow: true },
       ...presets.map((seconds) => ({
         label: formatIntervalLabel(seconds),
-        description: `${seconds} seconds${seconds === current ? ' · current' : ''}`,
+        description: `${seconds} seconds${seconds === current ? ' · current' : ''}${seconds < 180 ? ' ⚠️ Providers may temporarily limit frequent checks' : ''}`,
         seconds,
       })),
       { label: '✏️ Custom…', custom: true, alwaysShow: true },
@@ -875,11 +875,12 @@ export function createMonitorUI(deps: MonitorUIDeps) {
 
       const result = await showInputWithBack({
         title: 'Refresh Interval · seconds',
-        prompt: 'Whole number of at least 30 seconds (default: 180s).',
+        prompt:
+          'Whole number of at least 60 seconds (default: 180s). Short intervals may cause providers to temporarily rate-limit usage checks.',
         placeholder: '180',
         validate: (input) => {
           if (validSeconds(input) === undefined) {
-            return 'Enter a whole number of at least 30 seconds.';
+            return 'Enter a whole number of at least 60 seconds.';
           }
           return undefined;
         },

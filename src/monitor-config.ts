@@ -49,7 +49,7 @@ export const configuredAlignment = (): vscode.StatusBarAlignment =>
     : vscode.StatusBarAlignment.Right;
 
 export const refreshIntervalSeconds = () =>
-  monitorConfig().get<number>('refreshIntervalSeconds', 180);
+  Math.max(60, monitorConfig().get<number>('refreshIntervalSeconds', 180));
 
 export const updateCustomProviders = (providers: CustomProviderMap) =>
   updateMonitorSetting('customProviders', providers);

@@ -61,7 +61,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   function refreshBuiltIn(id: ProviderId, concurrentPolicy: ConcurrentRefreshPolicy = 'join') {
     const isClaude = id === 'anthropic';
-    const baseMs = Math.max(30_000, refreshIntervalSeconds() * 1000);
+    const baseMs = refreshIntervalSeconds() * 1000;
     // Automatic refreshes honor a provider's failure backoff; explicit ones ('rerun') never wait.
     // Claude additionally shares attempt state across windows through globalState.
     if (!isClaude && concurrentPolicy !== 'rerun') {
@@ -224,7 +224,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   function scheduleNextRefresh() {
     if (refreshTimer) clearTimeout(refreshTimer);
-    const baseSeconds = Math.max(30, refreshIntervalSeconds());
+    const baseSeconds = refreshIntervalSeconds();
     const jitter = Math.floor(Math.random() * 16);
     const delayMs = (baseSeconds + jitter) * 1000;
     refreshTimer = setTimeout(async () => {
