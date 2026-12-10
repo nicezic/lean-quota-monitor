@@ -1,5 +1,10 @@
 export type ConcurrentRefreshPolicy = 'join' | 'rerun';
 
+/** Stored refresh intervals are clamped to the 60s floor; non-numeric values fall back to 180s. */
+export function normalizeRefreshIntervalSeconds(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(60, value) : 180;
+}
+
 export const BACKOFF_FIRST_MS = 60_000;
 export const BACKOFF_MAX_MS = 15 * 60_000;
 

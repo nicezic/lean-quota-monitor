@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { BUILT_IN_PROVIDERS as PROVIDERS } from './built-in-provider.ts';
 import { type CustomProviderMap, normalizeCustomProviders } from './custom-provider.ts';
 import { normalizeProviderOrder } from './provider-order.ts';
+import { normalizeRefreshIntervalSeconds } from './refresh-coordinator.ts';
 import type { ProviderId, WindowType } from './types.ts';
 import { WINDOW_TYPES } from './types.ts';
 
@@ -49,7 +50,7 @@ export const configuredAlignment = (): vscode.StatusBarAlignment =>
     : vscode.StatusBarAlignment.Right;
 
 export const refreshIntervalSeconds = () =>
-  Math.max(60, monitorConfig().get<number>('refreshIntervalSeconds', 180));
+  normalizeRefreshIntervalSeconds(monitorConfig().get<number>('refreshIntervalSeconds', 180));
 
 export const updateCustomProviders = (providers: CustomProviderMap) =>
   updateMonitorSetting('customProviders', providers);

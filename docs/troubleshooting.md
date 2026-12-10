@@ -115,6 +115,7 @@ KEY_MISSING
 KEY_INVALID
 PLAN_REQUIRED
 QUOTA_EXHAUSTED
+RATE_LIMITED
 SCHEMA_CHANGED
 SCRIPT_NOT_FOUND
 SCRIPT_FAILED
@@ -138,6 +139,8 @@ Conceptually, failures fall into:
 Do not guess. For example, a generic `401` is not automatically `Expired`, because it may also mean invalid/revoked credentials.
 
 `SCHEMA_CHANGED` fails closed: do not guess new field positions, invent windows, or silently convert an unknown shape to zero.
+
+Failure backoff applies to every built-in provider, not only Claude: consecutive failures delay automatic refreshes (see the Claude note below for the formula), and manual Refresh retries immediately.
 
 ## 3. Actual Lookup Target
 

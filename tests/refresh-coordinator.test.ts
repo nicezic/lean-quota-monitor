@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { failureDelayMs, RefreshCoordinator } from '../src/refresh-coordinator.ts';
+import {
+  failureDelayMs,
+  normalizeRefreshIntervalSeconds,
+  RefreshCoordinator,
+} from '../src/refresh-coordinator.ts';
 
 function deferred() {
   let resolve: () => void = () => undefined;
@@ -72,4 +76,13 @@ test('failureDelayMs follows the 60s doubling backoff under the base interval', 
   assert.equal(failureDelayMs(1, 30_000), 60_000);
   assert.equal(failureDelayMs(2, 30_000), 120_000);
   assert.equal(failureDelayMs(6, 30_000), 900_000);
+});
+
+test('normalizeRefreshIntervalSeconds falls back to 180 and clamps to 60', () => {
+  assert.equal(normalizeRefreshIntervalSeconds('abc'), 180);
+  assert.equal(normalizeRefreshIntervalSeconds(Number.NaN), 180);
+  assert.equal(normalizeRefreshIntervalSeconds(undefined), 180);
+  assert.equal(normalizeRefreshIntervalSeconds(Number.POSITIVE_INFINITY), 180);
+  assert.equal(normalizeRefreshIntervalSeconds(30), 60);
+  assert.equal(normalizeRefreshIntervalSeconds(180), 180);
 });
