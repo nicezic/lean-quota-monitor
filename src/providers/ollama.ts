@@ -56,37 +56,45 @@ export function parseOllamaCloudBalance(body: OllamaBalanceResponse): ProviderSn
   const included = body.included;
   const balanceUsd = finiteNumber(included?.balance_usd);
   const allowanceUsd = finiteNumber(included?.allowance_usd);
-  if (balanceUsd !== undefined && allowanceUsd !== undefined && allowanceUsd > 0) {
+  const purchasedUsd = finiteNumber(body.purchased?.balance_usd);
+
+  const windows: QuotaWindow[] = [];
+  // A depleted included balance (0 or less) with purchased credit shows the
+  // purchased balance instead of a 0% warning window.
+  const depletedWithPurchased =
+    balanceUsd !== undefined && balanceUsd <= 0 && purchasedUsd !== undefined && purchasedUsd > 0;
+  if (
+    !depletedWithPurchased &&
+    balanceUsd !== undefined &&
+    allowanceUsd !== undefined &&
+    allowanceUsd > 0
+  ) {
     const remainingPercent = Math.min(100, Math.max(0, (balanceUsd / allowanceUsd) * 100));
-    const window: QuotaWindow = {
+    windows.push({
       type: '1month',
       usedPercent: 100 - remainingPercent,
       remainingPercent,
       resetAt: parseDate(included?.period?.until),
-    };
-    return {
-      kind: 'quota',
-      providerId: 'ollamaCloud',
-      presentedWindow: pickPresentedWindow([window], '1month'),
-      windows: [window],
-    };
+    });
   }
 
   // Legacy plans: the session limit is the 5-hour coding session window.
-  const legacyWindows = [
+  for (const window of [
     legacyWindow('5hour', included?.session),
     legacyWindow('1week', included?.weekly),
-  ].filter((window): window is QuotaWindow => window !== undefined);
-  if (legacyWindows.length > 0) {
+  ]) {
+    if (window) windows.push(window);
+  }
+
+  if (windows.length > 0) {
     return {
       kind: 'quota',
       providerId: 'ollamaCloud',
-      presentedWindow: pickPresentedWindow(legacyWindows, '1week'),
-      windows: legacyWindows,
+      presentedWindow: pickPresentedWindow(windows, '1month'),
+      windows,
     };
   }
 
-  const purchasedUsd = finiteNumber(body.purchased?.balance_usd);
   if (purchasedUsd !== undefined && purchasedUsd >= 0) {
     return creditSnapshot(purchasedUsd);
   }

@@ -21,6 +21,7 @@ interface KimiUsageDetail {
 }
 
 interface KimiUsageLimit {
+  key?: string;
   window?: {
     duration?: number;
     timeUnit?: string;
@@ -136,6 +137,9 @@ export function parseKimiQuota(
 
   pushUnique(normalizeUsage(body.data?.usage ?? body.usage, '1week'));
   for (const limit of body.data?.limits ?? body.limits ?? []) {
+    // limit_month_code is a breakdown of the monthly total; its entry must not
+    // shadow the limit_month_total ratio window below.
+    if (limit.key === 'limit_month_code') continue;
     const type = windowTypeForKimiLimit(limit.window);
     if (type) pushUnique(normalizeUsage(limit.detail, type));
   }
@@ -186,7 +190,7 @@ async function fetchKimiUsages(
   return parseKimiQuota((await response.json()) as KimiUsageResponse, providerId);
 }
 
-export async function fetchKimiQuota(rawKey: string): Promise<QuotaSnapshot> {
+export function fetchKimiQuota(rawKey: string): Promise<QuotaSnapshot> {
   return fetchKimiUsages(
     rawKey,
     'https://api.kimi.com/coding/v1',
@@ -195,7 +199,7 @@ export async function fetchKimiQuota(rawKey: string): Promise<QuotaSnapshot> {
   );
 }
 
-export async function fetchKimiGlobalQuota(rawKey: string): Promise<QuotaSnapshot> {
+export function fetchKimiGlobalQuota(rawKey: string): Promise<QuotaSnapshot> {
   return fetchKimiUsages(
     rawKey,
     'https://api.kimi.ai/coding/v1',

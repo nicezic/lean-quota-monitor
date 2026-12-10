@@ -2,7 +2,7 @@
 
 **One status bar. All your AI quotas.**
 
-Lean Quota Monitor is a VS Code AI usage and quota monitor for Codex, Claude Code, GitHub Copilot, Gemini / Antigravity, MiniMax, MiniMax CN, Kimi CN, Kimi Code, GLM, OpenRouter, Vercel AI Gateway, OpenCode Go, DeepSeek, Devin, Ollama Cloud, and Alibaba Token Plan / Coding Plan.
+Lean Quota Monitor is a VS Code AI usage and quota monitor for Codex, Claude Code, GitHub Copilot, Gemini / Antigravity, MiniMax, MiniMax CN, Kimi Code (CN), Kimi Code, GLM, OpenRouter, Vercel AI Gateway, OpenCode Go, DeepSeek, Devin, Ollama Cloud, and Alibaba Token Plan / Coding Plan.
 
 Track subscription usage limits, remaining quota, reset times, and credits directly in the VS Code Status Bar. Provider acquisition currently supports **Linux / Remote WSL**, **native Windows (Beta)**, and **macOS partial Beta** Extension Hosts. macOS currently supports Codex, AGY, and Copilot; Claude subscription quota is not enabled there because Claude Code stores its credentials in macOS Keychain.
 
@@ -67,7 +67,7 @@ For first-time setup of extension-owned keys, if the Provider is not visible, op
 | --- | --- |
 | MiniMax | MiniMax Token Plan API Key |
 | MiniMax CN | MiniMax CN Token Plan API Key |
-| Kimi CN | Kimi Code (CN) API Key |
+| Kimi Code (CN) | Kimi Code (CN) API Key |
 | Kimi Code | Kimi Code API Key |
 | Z.AI / GLM | Z.AI Coding Plan API Key |
 | OpenRouter | OpenRouter Management Key |

@@ -299,14 +299,55 @@ test('Kimi presented window is 1month when present and falls back to 1week', () 
   assert.equal(withoutMonthly.presentedWindow, '1week');
 });
 
+test('Kimi limits map duration and time unit to window types', () => {
+  const cases: Array<[{ duration: number; timeUnit: string }, string]> = [
+    [{ duration: 300, timeUnit: 'TIME_UNIT_MINUTE' }, '5hour'],
+    [{ duration: 5, timeUnit: 'TIME_UNIT_HOUR' }, '5hour'],
+    [{ duration: 18000, timeUnit: 'TIME_UNIT_SECOND' }, '5hour'],
+    [{ duration: 30, timeUnit: 'TIME_UNIT_DAY' }, '1month'],
+    [{ duration: 1, timeUnit: 'TIME_UNIT_DAY' }, '1day'],
+    [{ duration: 7, timeUnit: 'TIME_UNIT_DAY' }, '1week'],
+  ];
+  for (const [window, type] of cases) {
+    const snapshot = parseKimiQuota({
+      limits: [{ window, detail: { limit: 100, used: 22 } }],
+    });
+    assert.deepEqual(
+      snapshot.windows.map((x) => [x.type, x.remainingPercent]),
+      [[type, 78]],
+    );
+  }
+});
+
+test('Kimi limit_month_code limit entry does not shadow the monthly total ratio', () => {
+  const snapshot = parseKimiQuota({
+    usage: { limit: '100', used: '45' },
+    limits: [
+      {
+        key: 'limit_month_code',
+        window: { duration: 30, timeUnit: 'TIME_UNIT_DAY' },
+        detail: { limit: '100', used: '95' },
+      },
+    ],
+    usages: {
+      limit_month_total: { used_ratio: 0.15 },
+    },
+  });
+  assert.deepEqual(
+    snapshot.windows.map((x) => [x.type, x.remainingPercent]),
+    [
+      ['1month', 85],
+      ['1week', 55],
+    ],
+  );
+});
+
 test('Kimi CN and global fetchers call their regional usages endpoints', async () => {
   const prevFetch = globalThis.fetch;
   const urls: string[] = [];
-  globalThis.fetch = (async (url: string | URL | Request) => {
+  globalThis.fetch = ((url: string | URL | Request) => {
     urls.push(String(url));
-    return new Response(JSON.stringify({ usage: { limit: 100, used: 1 } }), {
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return Promise.resolve(Response.json({ usage: { limit: 100, used: 1 } }));
   }) as typeof fetch;
   try {
     const cn = await fetchKimiQuota('cn-key');
@@ -543,16 +584,46 @@ test('Ollama Cloud clamps credit-plan remaining percent and falls back to purcha
   assert.equal(zeroAllowance.kind, 'credit');
 });
 
-test('Ollama Cloud shows a negative included balance as 0% remaining', () => {
-  const snapshot = parseOllamaCloudBalance({
+test('Ollama Cloud depleted included balance: purchased credit wins, else 0% warning', () => {
+  const withPurchased = parseOllamaCloudBalance({
     included: { balance_usd: -5, allowance_usd: 100 },
+    purchased: { balance_usd: 25 },
+  });
+  assert.equal(withPurchased.kind, 'credit');
+  assert.equal(withPurchased.remainingCredits, 25);
+  assert.equal(withPurchased.formattedRemaining, '$25.00');
+
+  const withoutPurchased = parseOllamaCloudBalance({
+    included: { balance_usd: -5, allowance_usd: 100 },
+  });
+  assert.equal(withoutPurchased.kind, 'quota');
+  if (withoutPurchased.kind !== 'quota') return;
+  assert.equal(withoutPurchased.windows[0].type, '1month');
+  assert.equal(withoutPurchased.windows[0].remainingPercent, 0);
+  assert.equal(withoutPurchased.windows[0].usedPercent, 100);
+});
+
+test('Ollama Cloud keeps monthly and legacy windows together when both arrive', () => {
+  const snapshot = parseOllamaCloudBalance({
+    included: {
+      balance_usd: 50,
+      allowance_usd: 100,
+      session: { remaining_percent: 75 },
+      weekly: { remaining_percent: 40 },
+    },
     purchased: { balance_usd: 25 },
   });
   assert.equal(snapshot.kind, 'quota');
   if (snapshot.kind !== 'quota') return;
-  assert.equal(snapshot.windows[0].type, '1month');
-  assert.equal(snapshot.windows[0].remainingPercent, 0);
-  assert.equal(snapshot.windows[0].usedPercent, 100);
+  assert.equal(snapshot.presentedWindow, '1month');
+  assert.deepEqual(
+    snapshot.windows.map((x) => [x.type, x.remainingPercent]),
+    [
+      ['1month', 50],
+      ['1week', 40],
+      ['5hour', 75],
+    ],
+  );
 });
 
 test('Ollama Cloud parses legacy session and weekly quota windows', () => {

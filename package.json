@@ -1,7 +1,7 @@
 {
   "name": "lean-quota-monitor",
   "displayName": "Lean Quota Monitor",
-  "description": "Monitor AI usage limits, quotas, reset times, and credits in the VS Code status bar — Codex, Claude Code, GitHub Copilot, Gemini/Antigravity, MiniMax, MiniMax CN, Kimi CN, Kimi Code, GLM, OpenRouter, Vercel AI Gateway, OpenCode Go, DeepSeek, Devin, Ollama Cloud, and Alibaba Token Plan / Coding Plan.",
+  "description": "Monitor AI usage limits, quotas, reset times, and credits in the VS Code status bar — Codex, Claude Code, GitHub Copilot, Gemini/Antigravity, MiniMax, MiniMax CN, Kimi Code (CN), Kimi Code, GLM, OpenRouter, Vercel AI Gateway, OpenCode Go, DeepSeek, Devin, Ollama Cloud, and Alibaba Token Plan / Coding Plan.",
   "icon": "images/icon.png",
   "version": "0.1.9",
   "publisher": "nicezic",
@@ -131,6 +131,7 @@
               "gemini",
               "minimax",
               "kimi",
+              "kimiGlobal",
               "zai",
               "openrouter",
               "vercel",
@@ -141,8 +142,7 @@
               "qwen",
               "qwenCoding",
               "ollamaCloud",
-              "minimaxCn",
-              "kimiGlobal"
+              "minimaxCn"
             ],
             "items": {
               "type": "string"
@@ -294,7 +294,7 @@
         }
       },
       {
-        "title": "Lean Quota Monitor: Kimi CN",
+        "title": "Lean Quota Monitor: Kimi Code (CN)",
         "order": 60,
         "properties": {
           "leanQuotaMonitor.kimiProviderName": {
@@ -685,7 +685,7 @@
       },
       {
         "title": "Lean Quota Monitor: Kimi Code",
-        "order": 95,
+        "order": 61,
         "properties": {
           "leanQuotaMonitor.kimiGlobalProviderName": {
             "type": "string",
