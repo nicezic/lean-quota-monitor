@@ -1,6 +1,6 @@
 import { AcquisitionPathsError } from './acquisition.ts';
 import { type CustomProviderConfig, formatCustomStatus } from './custom-provider.ts';
-import { isProviderError } from './provider-error.ts';
+import { isProviderError, ProviderError, type ProviderErrorCode } from './provider-error.ts';
 import { failureDelayMs } from './refresh-coordinator.ts';
 import {
   type ProviderSnapshot,
@@ -97,6 +97,37 @@ export function recordProviderSuccess(
   return { snapshot, acquiredVia, updatedAt, lastOkAt: updatedAt };
 }
 
+/** Every structured provider error carried by a failure, including acquisition-wrapped paths. */
+function* providerErrorsOf(error: unknown): Generator<ProviderError> {
+  if (isProviderError(error)) {
+    yield error;
+  } else if (error instanceof AcquisitionPathsError) {
+    for (const { error: pathError } of error.failures) {
+      if (isProviderError(pathError)) yield pathError;
+    }
+  }
+}
+
+/** Retry-After waits carried by a failure, including paths wrapped by acquisition. */
+function retryAfterMsOf(error: unknown): number | undefined {
+  let longest: number | undefined;
+  for (const providerError of providerErrorsOf(error)) {
+    if (providerError.retryAfterMs !== undefined) {
+      longest =
+        longest === undefined
+          ? providerError.retryAfterMs
+          : Math.max(longest, providerError.retryAfterMs);
+    }
+  }
+  return longest;
+}
+
+/** The first structured provider error carried by a failure, if any. */
+export function providerErrorOf(error: unknown): ProviderError | undefined {
+  for (const providerError of providerErrorsOf(error)) return providerError;
+  return undefined;
+}
+
 /**
  * A failed refresh keeps the last successful snapshot (every reader checks
  * `error` first) and schedules the next automatic attempt after a backoff.
@@ -108,12 +139,15 @@ export function recordProviderFailure(
   baseMs: number,
 ): ProviderState {
   const failures = (state.failures ?? 0) + 1;
+  const backoffMs = failureDelayMs(failures, baseMs);
+  const retryAfterMs = retryAfterMsOf(error);
+  const delayMs = retryAfterMs !== undefined ? Math.max(backoffMs, retryAfterMs) : backoffMs;
   return {
     ...state,
     error,
     updatedAt: now,
     failures,
-    nextDueAt: new Date(now.getTime() + failureDelayMs(failures, baseMs)),
+    nextDueAt: new Date(now.getTime() + delayMs),
   };
 }
 
@@ -132,6 +166,170 @@ export function lastSuccessSummary(
   ).trim();
   if (!value || value === '--') return undefined;
   return `last success ${formatDateTime(state.lastOkAt)} · ${value}`;
+}
+
+/** Cross-window Claude attempt state shared through globalState (JSON-safe values only). */
+export interface ClaudeSharedResult {
+  at: number;
+  /** When the writing window started this attempt; recency is compared by starts, not finishes. */
+  startedAt?: number;
+  ok: boolean;
+  snapshot?: string;
+  /** When the shared snapshot last refreshed successfully. */
+  snapshotAt?: number;
+  errorMessage?: string;
+  errorCode?: ProviderErrorCode;
+  acquiredVia?: string;
+  failures: number;
+}
+
+export interface ClaudeSharedState {
+  attemptAt: number;
+  nextDueAt?: number;
+  result?: ClaudeSharedResult;
+}
+
+export type ClaudeShareDecision =
+  | { action: 'fetch' }
+  | { action: 'skip' }
+  | { action: 'adopt'; snapshot?: ProviderSnapshot };
+
+export function serializeClaudeSnapshot(snapshot: ProviderSnapshot): string {
+  return JSON.stringify(snapshot);
+}
+
+export function deserializeClaudeSnapshot(json: string | undefined): ProviderSnapshot | undefined {
+  if (!json) return undefined;
+  try {
+    const raw = JSON.parse(json) as ProviderSnapshot;
+    if (!raw || typeof raw !== 'object') return undefined;
+    if (raw.kind !== 'quota' && raw.kind !== 'credit') return undefined;
+    const observedAt = raw.observedAt ? new Date(raw.observedAt as unknown as string) : undefined;
+    if (observedAt && Number.isNaN(observedAt.getTime())) return undefined;
+    if (raw.kind === 'quota') {
+      if (!Array.isArray(raw.windows)) return undefined;
+      // Keep only windows this version can render; an unknown type from a
+      // mixed-version window must never reach the presentation lookups.
+      const windows = raw.windows
+        .filter((window) => {
+          if (!window || typeof window !== 'object') return false;
+          const candidate = window as {
+            type?: unknown;
+            usedPercent?: unknown;
+            remainingPercent?: unknown;
+          };
+          return (
+            typeof candidate.type === 'string' &&
+            Object.hasOwn(WINDOW_TYPES, candidate.type) &&
+            Number.isFinite(candidate.usedPercent) &&
+            Number.isFinite(candidate.remainingPercent)
+          );
+        })
+        .map((window) => ({
+          ...window,
+          resetAt: window.resetAt ? new Date(window.resetAt as unknown as string) : undefined,
+        }));
+      if (windows.length === 0) return undefined;
+      return { ...raw, observedAt, windows };
+    }
+    if (typeof (raw as { formattedRemaining?: unknown }).formattedRemaining !== 'string') {
+      return undefined;
+    }
+    return { ...raw, observedAt };
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Whether this window may fetch, must wait, or should adopt the shared result.
+ * Fetching is allowed only once both the shared attempt is at least baseMs old
+ * and its backoff deadline (nextDueAt) has passed.
+ */
+export function decideClaudeShare(
+  shared: ClaudeSharedState | undefined,
+  nowMs: number,
+  baseMs: number,
+  myResultAtMs: number | undefined,
+): ClaudeShareDecision {
+  if (!shared || !Number.isFinite(shared.attemptAt)) return { action: 'fetch' };
+  const nextDueAt =
+    shared.nextDueAt !== undefined && Number.isFinite(shared.nextDueAt) ? shared.nextDueAt : 0;
+  const allowedAt = Math.max(shared.attemptAt + baseMs, nextDueAt);
+  if (nowMs >= allowedAt) return { action: 'fetch' };
+  const result = shared.result;
+  if (result && (myResultAtMs === undefined || result.at > myResultAtMs)) {
+    return { action: 'adopt', snapshot: deserializeClaudeSnapshot(result.snapshot) };
+  }
+  return { action: 'skip' };
+}
+
+/**
+ * Whether a stored result should displace this window's own result: only when
+ * its attempt started after ours. A slow earlier attempt finishing late must
+ * not overwrite a later attempt's result, and legacy values without
+ * startedAt never displace.
+ */
+export function shouldAdoptSharedResult(
+  current: ClaudeSharedState | undefined,
+  shareAttemptAt: number | undefined,
+): boolean {
+  const startedAt = current?.result?.startedAt;
+  return startedAt !== undefined && shareAttemptAt !== undefined && startedAt > shareAttemptAt;
+}
+
+/**
+ * Whether a newer shared result should become this window's current state
+ * ('apply'), be held only as the fallback base for a failed fetch ('hold'),
+ * or be ignored ('none'). A shared success is held when this window is about
+ * to fetch, so a stale value never poses as current while waiting; a shared
+ * failure is an error state either way and applies immediately.
+ */
+export type ClaudeSeedDisposition = 'apply' | 'hold' | 'none';
+
+export function claudeSeedDisposition(
+  shared: ClaudeSharedState | undefined,
+  willFetch: boolean,
+  myResultAtMs: number | undefined,
+): ClaudeSeedDisposition {
+  const result = shared?.result;
+  if (!result || (myResultAtMs !== undefined && result.at <= myResultAtMs)) return 'none';
+  if (result.ok && willFetch) return 'hold';
+  return 'apply';
+}
+
+/** Applies a shared result this window has not seen yet; failure keeps the last snapshot. */
+export function applyClaudeSharedResult(
+  state: ProviderState,
+  shared: ClaudeSharedState,
+  snapshot: ProviderSnapshot | undefined,
+): ProviderState {
+  const result = shared.result;
+  if (!result) return state;
+  if (result.ok) {
+    if (!snapshot) return state;
+    const applied = recordProviderSuccess(snapshot, result.acquiredVia);
+    if (result.snapshotAt === undefined) return applied;
+    const at = new Date(result.snapshotAt);
+    return { ...applied, updatedAt: at, lastOkAt: at };
+  }
+  return {
+    ...state,
+    snapshot: snapshot ?? state.snapshot,
+    error: result.errorCode
+      ? new ProviderError(result.errorCode, result.errorMessage ?? 'Refresh failed')
+      : new Error(result.errorMessage ?? 'Refresh failed'),
+    updatedAt: new Date(result.at),
+    lastOkAt:
+      result.snapshotAt !== undefined
+        ? new Date(result.snapshotAt)
+        : (snapshot?.observedAt ?? state.lastOkAt),
+    failures: result.failures,
+    nextDueAt:
+      shared.nextDueAt !== undefined && Number.isFinite(shared.nextDueAt)
+        ? new Date(shared.nextDueAt)
+        : undefined,
+  };
 }
 
 export function customHasCurrentData(state: CustomProviderState): boolean {

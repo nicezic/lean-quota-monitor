@@ -5,6 +5,7 @@ export type ProviderErrorCode =
   | 'KEY_INVALID'
   | 'PLAN_REQUIRED'
   | 'QUOTA_EXHAUSTED'
+  | 'RATE_LIMITED'
   | 'SCHEMA_CHANGED'
   | 'SCRIPT_NOT_FOUND'
   | 'SCRIPT_FAILED'
@@ -13,13 +14,34 @@ export type ProviderErrorCode =
 export class ProviderError extends Error {
   readonly code: ProviderErrorCode;
   readonly detail?: string;
+  readonly retryAfterMs?: number;
 
-  constructor(code: ProviderErrorCode, message: string, detail?: string) {
+  constructor(code: ProviderErrorCode, message: string, detail?: string, retryAfterMs?: number) {
     super(message);
     this.name = 'ProviderError';
     this.code = code;
     this.detail = detail;
+    this.retryAfterMs = retryAfterMs;
   }
+}
+
+export const RETRY_AFTER_MAX_MS = 3_600_000;
+
+/** Parses a Retry-After header (delta-seconds or HTTP-date); missing/invalid/non-positive values yield undefined. */
+export function parseRetryAfterMs(
+  value: string | null | undefined,
+  nowMs: number,
+): number | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) {
+    const seconds = Number(trimmed);
+    return seconds > 0 ? Math.min(seconds * 1000, RETRY_AFTER_MAX_MS) : undefined;
+  }
+  const at = Date.parse(trimmed);
+  if (!Number.isFinite(at)) return undefined;
+  const delay = at - nowMs;
+  return delay > 0 ? Math.min(delay, RETRY_AFTER_MAX_MS) : undefined;
 }
 
 export function isProviderError(error: unknown): error is ProviderError {

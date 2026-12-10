@@ -154,6 +154,8 @@ function troubleshootAdvice(error: unknown): string {
         return 'This account does not appear to have the required plan.';
       case 'QUOTA_EXHAUSTED':
         return 'The quota is currently exhausted. Check the provider reset time or plan.';
+      case 'RATE_LIMITED':
+        return 'The provider is rate-limiting usage checks. Automatic refresh backs off; avoid repeated manual Refresh.';
       case 'SCHEMA_CHANGED':
         return 'The quota response format is no longer supported. The integration may need an update.';
     }

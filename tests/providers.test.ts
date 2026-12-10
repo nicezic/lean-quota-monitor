@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import process from 'node:process';
 import test from 'node:test';
-import { parseClaudeQuota } from '../src/providers/anthropic.ts';
+import { ProviderError, parseRetryAfterMs } from '../src/provider-error.ts';
+import { fetchAnthropicQuota, parseClaudeQuota } from '../src/providers/anthropic.ts';
 import { parseCopilotQuota } from '../src/providers/copilot.ts';
 import { parseDeepSeekBalance } from '../src/providers/deepseek.ts';
 import {
@@ -400,4 +405,57 @@ test('Alibaba Qwen Coding Plan parses CLI fixture windows and flags missing subs
       }),
     (e) => (e as { code?: string }).code === 'SCHEMA_CHANGED',
   );
+});
+
+test('parseRetryAfterMs accepts seconds and HTTP dates, rejects junk, caps at one hour', () => {
+  const now = Date.parse('2026-12-10T00:00:00Z');
+  assert.equal(parseRetryAfterMs('600', now), 600_000);
+  assert.equal(parseRetryAfterMs('0', now), undefined);
+  assert.equal(parseRetryAfterMs('-5', now), undefined);
+  assert.equal(parseRetryAfterMs('garbage', now), undefined);
+  assert.equal(parseRetryAfterMs(null, now), undefined);
+  assert.equal(parseRetryAfterMs('7200', now), 3_600_000);
+  const parsed = parseRetryAfterMs(new Date(now + 120_000).toUTCString(), now);
+  assert.ok(parsed !== undefined && parsed > 119_000 && parsed <= 120_000);
+  assert.equal(parseRetryAfterMs(new Date(now - 1000).toUTCString(), now), undefined);
+});
+
+test('Anthropic HTTP 429 carries Retry-After into a RATE_LIMITED error', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lean-anthropic-429-'));
+  const prevDir = process.env.CLAUDE_CONFIG_DIR;
+  const prevFetch = globalThis.fetch;
+  try {
+    fs.writeFileSync(
+      path.join(dir, '.credentials.json'),
+      JSON.stringify({ claudeAiOauth: { accessToken: 'test-token' } }),
+    );
+    process.env.CLAUDE_CONFIG_DIR = dir;
+    let retryAfter: string | undefined = '600';
+    globalThis.fetch = (async () =>
+      new Response('Too Many Requests', {
+        status: 429,
+        headers: retryAfter ? { 'Retry-After': retryAfter } : {},
+      })) as typeof fetch;
+    try {
+      await assert.rejects(fetchAnthropicQuota(), (error) => {
+        assert.ok(error instanceof ProviderError);
+        assert.equal(error.code, 'RATE_LIMITED');
+        assert.equal(error.message, 'HTTP 429');
+        assert.equal(error.retryAfterMs, 600_000);
+        return true;
+      });
+      retryAfter = undefined;
+      await assert.rejects(fetchAnthropicQuota(), (error) => {
+        assert.ok(error instanceof ProviderError);
+        assert.equal(error.retryAfterMs, undefined);
+        return true;
+      });
+    } finally {
+      globalThis.fetch = prevFetch;
+    }
+  } finally {
+    if (prevDir === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+    else process.env.CLAUDE_CONFIG_DIR = prevDir;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

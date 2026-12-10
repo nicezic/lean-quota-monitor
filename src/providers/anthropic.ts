@@ -3,7 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import process from 'node:process';
 import type { BuiltInProviderDefinition } from '../provider-definition.ts';
-import { hasErrorCode, ProviderError } from '../provider-error.ts';
+import { hasErrorCode, ProviderError, parseRetryAfterMs } from '../provider-error.ts';
 import { pickPresentedWindow, type QuotaSnapshot, type QuotaWindow } from '../types.ts';
 
 interface ClaudeCredentialFile {
@@ -74,6 +74,14 @@ export async function fetchAnthropicQuota(): Promise<QuotaSnapshot> {
     },
     signal: AbortSignal.timeout(15_000),
   });
+  if (response.status === 429) {
+    throw new ProviderError(
+      'RATE_LIMITED',
+      'HTTP 429',
+      undefined,
+      parseRetryAfterMs(response.headers.get('Retry-After'), Date.now()),
+    );
+  }
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
   return parseClaudeQuota((await response.json()) as ClaudeUsageResponse);
