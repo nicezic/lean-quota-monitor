@@ -212,13 +212,13 @@ OAuth is the CLI's documented login route: one authorization covers the console 
 
 | Situation | Command |
 | --- | --- |
-| Domestic site | `bl auth login --oauth --console-site domestic` |
-| International site | `bl auth login --oauth --console-site international` |
+| CN site (China mainland, `bailian.console.aliyun.com`) | `bl auth login --oauth --console-site domestic` |
+| International site (`modelstudio.console.alibabacloud.com`) | `bl auth login --oauth --console-site international` |
 | Headless / Remote SSH | `bl auth login --oauth --no-browser`, then paste the callback URL |
 | Check what the CLI holds | `bl auth status` |
 | Manual check of the raw payload | `bl usage token-plan --output json` |
 
-Without `--console-site` the CLI reuses the saved site (flag → saved config → domestic), so Re-login passes no site. For a first login on the international site, run `bl auth login --oauth --console-site international` instead; otherwise Re-login authenticates the domestic site. OAuth needs `bl` 2.16.0 or newer: if `bl` reports an unknown option, run `bl update`. AK/SK (`bl auth login --open-api`) is not used: it stores an account-level Alibaba Cloud key in plain text in `~/.bailian/config.json`.
+Without `--console-site` the CLI reuses the saved site (flag → saved config → CN), so Re-login passes no site and re-authenticates whichever site is saved. On a first login or after switching sites, if the saved site is the wrong one run the matching `--console-site` command from the table directly instead — pick the site of the console you signed up for (CN or international). OAuth needs `bl` 2.16.0 or newer: if `bl` reports an unknown option, run `bl update`. AK/SK (`bl auth login --open-api`) is not used: it stores an account-level Alibaba Cloud key in plain text in `~/.bailian/config.json`.
 
 ### Claude: disappears from the Status Bar and comes back
 

@@ -923,13 +923,13 @@ Implementation: `src/providers/qwen.ts`
 The extension does not own an Alibaba credential. Authentication and region stay inside the installed **Bailian CLI** (`bl`), the official Alibaba Cloud Model Studio CLI. OAuth login saves the console site, and usage commands follow it:
 
 ```text
-bl auth login --oauth --console-site domestic       # domestic (bailian.console.aliyun.com)
+bl auth login --oauth --console-site domestic       # CN (bailian.console.aliyun.com)
 bl auth login --oauth --console-site international  # international (modelstudio.console.alibabacloud.com)
 ```
 
-`--console-site` applies to `--oauth`, `--console`, and `--open-api`. Without it the CLI resolves the site as flag → saved config → domestic (`bailian-cli-core` 2.20.0), so Re-login passes no site; the Re-login toast tells first-time international users to run `bl auth login --oauth --console-site international` instead. Headless and Remote SSH hosts add `--no-browser` and paste the callback URL. OAuth requires `bl` 2.16.0 or newer (CLI changelog), so Troubleshoot tells a user who sees an unknown-option error to run `bl update`.
+`--console-site` applies to `--oauth`, `--console`, and `--open-api`. Without it the CLI resolves the site as flag → saved config → CN (`bailian-cli-core` 2.20.0), so Re-login passes no site; the Re-login toast tells first-time international users to run `bl auth login --oauth --console-site international` instead. Headless and Remote SSH hosts add `--no-browser` and paste the callback URL. OAuth requires `bl` 2.16.0 or newer (CLI changelog), so Troubleshoot tells a user who sees an unknown-option error to run `bl update`.
 
-Region is a property of the CLI login, not product configuration. The international site is live-verified; the domestic site uses the same command path but is not live-verified yet. A model API key is not a quota credential: the console gateway rejects it with `BailianGateway.Login.NotLogined`, and the CLI has no API-key path for usage commands.
+Region is a property of the CLI login, not product configuration. The international site is live-verified; the CN site uses the same command path but is not live-verified yet. A model API key is not a quota credential: the console gateway rejects it with `BailianGateway.Login.NotLogined`, and the CLI has no API-key path for usage commands.
 
 **OAuth is the login route** (`bl auth login --oauth`), as the CLI documents: one authorization covers the console and OpenAPI management commands, it stays valid for days and renews automatically, and `bl auth status` reports `Aliyun OAuth: configured`. A `--console` login is the older compatible route (one-day session per the installation guide), and polling does not extend it; Re-login switches the login route to OAuth (existing credentials can coexist). When the session is missing or expired `bl usage` exits with code 3 → `AUTH_REQUIRED`; Troubleshoot → 🔑 Re-login runs `bl auth login --oauth` in a VS Code terminal.
 

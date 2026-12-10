@@ -12,7 +12,7 @@ import {
 const execFileAsync = promisify(execFile);
 
 // The Bailian CLI owns the console credential and the region: `bl auth login --oauth`
-// saves the console site (domestic / international), and usage commands follow it.
+// saves the console site (CN / international), and usage commands follow it.
 async function blUsageJson(
   command: 'token-plan' | 'coding-plan',
 ): Promise<Record<string, unknown>> {
@@ -119,16 +119,16 @@ export async function fetchQwenCodingPlanQuota(): Promise<QuotaSnapshot> {
   return parseQwenCodingPlanQuota(await blUsageJson('coding-plan'));
 }
 
-// The CLI resolves the console site from the flag, else the saved config, else domestic, so Re-login
+// The CLI resolves the console site from the flag, else the saved config, else CN, so Re-login
 // passes no site; the toast covers a first international login (verified in bailian-cli 2.20.0).
 const BAILIAN_LOGIN = 'bl auth login --oauth';
 
 const BAILIAN_OAUTH_SETUP = [
   'Install or update Bailian CLI (bl 2.16.0+ for --oauth).',
   'Then log in with OAuth (renews automatically; also covers OpenAPI management commands):',
-  '  domestic:      bl auth login --oauth --console-site domestic',
-  '  international: bl auth login --oauth --console-site international',
-  'Check the result with bl auth status. If bl reports an unknown option, run bl update. Headless hosts add --no-browser and paste the callback URL.',
+  '  CN (China mainland, bailian.console.aliyun.com): bl auth login --oauth --console-site domestic',
+  '  international (modelstudio.console.alibabacloud.com): bl auth login --oauth --console-site international',
+  'Pick the site of the console you signed up for. Check the result with bl auth status. If bl reports an unknown option, run bl update. Headless hosts add --no-browser and paste the callback URL.',
 ].join('\n');
 
 export const qwenProvider: BuiltInProviderDefinition = {

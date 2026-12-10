@@ -1033,7 +1033,7 @@ export function createMonitorUI(deps: MonitorUIDeps) {
         terminal.sendText(loginMethod.login);
         const action = await vscode.window.showInformationMessage(
           // shortcut: only the Bailian CLI defines a login today; move this hint into the provider definition when another provider adds one.
-          `Finish the login in the browser, then refresh ${configuredProviderName(id, provider.providerName)}. International site, first login: run ${loginMethod.login} --console-site international instead. If that command reported an unknown option, run bl update, then Re-login again.`,
+          `Finish the login in the browser, then refresh ${configuredProviderName(id, provider.providerName)}. Wrong site? Re-login reuses the saved site, so on a first login or site switch run ${loginMethod.login} --console-site domestic (CN, bailian.console.aliyun.com) or ${loginMethod.login} --console-site international (modelstudio.console.alibabacloud.com) instead — pick the console you signed up for. If that command reported an unknown option, run bl update, then Re-login again.`,
           'Refresh',
         );
         if (action === 'Refresh') {
